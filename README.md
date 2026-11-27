@@ -225,20 +225,6 @@ Open `http://localhost:5173` in your browser.
 
 ---
 
-## 📊 Performance Benchmarks
-
-Conducted on local deployment using Node.js v20 LTS, AES-256-GCM streaming operations, and local disk loopback:
-
-| File Size | Upload (s) | Encrypt (ms) | Decrypt (ms) | Download (s) |
-| :--- | :--- | :--- | :--- | :--- |
-| **100 KB** | 0.04 s | 3.8 ms | 3.2 ms | 0.03 s |
-| **1 MB** | 0.11 s | 14.5 ms | 12.1 ms | 0.08 s |
-| **5 MB** | 0.38 s | 58.2 ms | 49.6 ms | 0.29 s |
-| **10 MB** | 0.69 s | 112.4 ms | 98.7 ms | 0.54 s |
-| **25 MB** | 1.52 s | 268.0 ms | 234.5 ms | 1.21 s |
-
----
-
 ## 🗺️ Future Roadmap
 
 - [ ] **Client-Side Zero-Knowledge Encryption:** Implement client-side encryption via W3C Web Cryptography API (`SubtleCrypto`) so raw data is never seen by backend servers.
