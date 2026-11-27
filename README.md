@@ -200,7 +200,7 @@ Open `http://localhost:5173` in your browser.
 ### Authentication (`/api/auth`)
 | Method | Endpoint | Description | Access |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/auth/register` | Register new user account | Public |
+| `POST` | `/api/auth/signup` | Register new user account | Public |
 | `POST` | `/api/auth/login` | Authenticate user & attach HttpOnly cookie | Public |
 | `POST` | `/api/auth/logout` | Clear session cookie | Authenticated |
 | `GET` | `/api/auth/me` | Fetch active user identity | Authenticated |
