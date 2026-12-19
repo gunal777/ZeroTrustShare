@@ -1,11 +1,12 @@
 const fileController = require("../controllers/file.controller");
 const upload = require("../middleware/upload.middleware");
 const authMiddleware = require("../middleware/auth.middleware");
+const { requireVerifiedEmail } = authMiddleware;
 const express = require("express");
 
 const router = express.Router();
 
-router.use(authMiddleware);
+router.use(authMiddleware, requireVerifiedEmail);
 
 router.post("/upload", upload.single("file"), fileController.uploadFile);
 

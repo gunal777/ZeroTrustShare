@@ -56,9 +56,9 @@ const validateEnv = () => {
     if (!process.env.RESEND_API_KEY) {
       throw new Error("RESEND_API_KEY is required in production.");
     }
-    if (!process.env.RESEND_FROM_EMAIL) {
-      throw new Error("RESEND_FROM_EMAIL is required in production.");
-    }
+    // if (!process.env.RESEND_FROM_EMAIL) {
+    //   throw new Error("RESEND_FROM_EMAIL is required in production.");
+    // }
   }
 };
 

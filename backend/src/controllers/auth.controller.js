@@ -21,6 +21,13 @@ const login = authenticate("loginUser", 200);
 
 const register = authenticate("registerUser", 201);
 
+const verifyEmail = authenticate("verifyEmailOtp", 200);
+
+const resendOtp = async (req, res) => {
+  const result = await service.resendVerificationOtp(req.body || {});
+  res.status(200).json({ success: true, ...result });
+};
+
 const getProfile = (req, res) => {
   res.json({ success: true, user: service.publicUser(req.user) });
 };
@@ -35,6 +42,8 @@ const logout = async (req, res) => {
 module.exports = {
   login,
   register,
+  verifyEmail,
+  resendOtp,
   getProfile,
   logout,
 };
