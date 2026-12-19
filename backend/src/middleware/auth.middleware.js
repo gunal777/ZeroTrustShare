@@ -2,7 +2,7 @@ const jwt = require("jsonwebtoken");
 const User = require("../model/User");
 const { COOKIE_NAME } = require("../config/session");
 
-module.exports = async (req, res, next) => {
+const requireAuth = async (req, res, next) => {
   const cookie = (req.headers.cookie || "")
     .split(";")
     .map((part) => part.trim())
@@ -41,3 +41,17 @@ module.exports = async (req, res, next) => {
   req.user = user;
   next();
 };
+
+const requireVerifiedEmail = (req, res, next) => {
+  if (!req.user?.isEmailVerified) {
+    return res.status(403).json({
+      success: false,
+      message: "Please verify your email address to access this feature.",
+      code: "EMAIL_NOT_VERIFIED",
+    });
+  }
+  next();
+};
+
+module.exports = requireAuth;
+module.exports.requireVerifiedEmail = requireVerifiedEmail;
