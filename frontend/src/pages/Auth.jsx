@@ -39,12 +39,19 @@ export default function Auth({ signup = false }) {
 
     setBusy(true);
     try {
-      await authenticate(signup ? "signup" : "login", {
+      const signedInUser = await authenticate(signup ? "signup" : "login", {
         name,
         email: cleanEmail,
         password,
       });
-      navigate(destination, { replace: true });
+      if (!signedInUser?.isEmailVerified) {
+        navigate("/verify-email", {
+          replace: true,
+          state: { email: cleanEmail },
+        });
+      } else {
+        navigate(destination, { replace: true });
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -53,7 +60,15 @@ export default function Auth({ signup = false }) {
   }
 
   if (loading) return <Loading full />;
-  if (user) return <Navigate to={destination} replace />;
+  if (user) {
+    return (
+      <Navigate
+        to={user.isEmailVerified ? destination : "/verify-email"}
+        replace
+        state={{ email: user.email }}
+      />
+    );
+  }
 
   return (
     <div className="auth-page">
@@ -143,7 +158,7 @@ export default function Auth({ signup = false }) {
                   onChange={(e) => setName(e.target.value)}
                   maxLength={80}
                   required
-                  placeholder="Alex Morgan"
+                  placeholder="Enter your full name"
                 />
               </label>
             )}

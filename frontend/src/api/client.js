@@ -74,6 +74,10 @@ export const login = (data) => request("/auth/login", json(data));
 
 export const signup = (data) => request("/auth/signup", json(data));
 
+export const verifyEmail = (data) => request("/auth/verify-email", json(data));
+
+export const resendOtp = (data) => request("/auth/resend-otp", json(data));
+
 export const getProfile = () => request("/auth/profile");
 
 export const logout = () => request("/auth/logout", json({}));

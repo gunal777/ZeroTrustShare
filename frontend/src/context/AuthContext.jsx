@@ -52,6 +52,16 @@ export function AuthProvider({ children }) {
     setSignedOut(false);
     setUser(result.user);
     setError("");
+    return result.user;
+  };
+
+  const verifyEmail = async (data) => {
+    sequence.current++;
+    const result = await api.verifyEmail(data);
+    setSignedOut(false);
+    setUser(result.user);
+    setError("");
+    return result.user;
   };
 
   const signOut = async () => {
@@ -74,6 +84,7 @@ export function AuthProvider({ children }) {
         error,
         check,
         authenticate,
+        verifyEmail,
         signOut,
         signedOut,
       }}
