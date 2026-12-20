@@ -55,6 +55,7 @@ exports.createShareLink = async ({
   const file = await File.findOne({
     _id: fileId,
     owner: ownerId,
+    uploadStatus: "ACTIVE",
   });
 
   if (!file) {
@@ -140,7 +141,7 @@ exports.createShareLink = async ({
 exports.listShareLinks = async (ownerId) => {
   const links = await ShareLink.find({ createdBy: ownerId })
     .select("+passwordHash")
-    .populate("file", "originalName size mimeType")
+    .populate("file", "originalName size mimeType uploadStatus")
     .sort({ createdAt: -1 });
 
   return links.map(publicLink);
@@ -163,7 +164,10 @@ exports.findLink = async (token) => {
     throw fail("This link has expired or was revoked.", "LINK_EXPIRED", 410);
   }
 
-  if (!link.file) {
+  if (
+    !link.file ||
+    (link.file.uploadStatus && link.file.uploadStatus !== "ACTIVE")
+  ) {
     throw fail("The shared file no longer exists.", "FILE_NOT_FOUND", 404);
   }
 

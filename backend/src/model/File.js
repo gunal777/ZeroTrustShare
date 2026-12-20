@@ -39,6 +39,18 @@ const fileSchema = new mongoose.Schema(
       default: "encrypted",
     },
 
+    uploadStatus: {
+      type: String,
+      enum: ["PENDING", "ACTIVE", "FAILED"],
+      default: "PENDING",
+      index: true,
+    },
+
+    uploadError: { 
+      type: String, 
+      default: null 
+    },
+
     owner: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
