@@ -1,15 +1,16 @@
 const express = require("express");
 const controller = require("../controllers/auth.controller");
-const { requireAuth } = require("../middleware/auth.middleware");
+const authMiddleware = require("../middleware/auth.middleware");
 const { getTestOtp } = require("../services/email.service");
+
 const router = express.Router();
 
 router.post("/login", controller.login);
 router.post("/signup", controller.register);
 router.post("/verify-email", controller.verifyEmail);
 router.post("/resend-otp", controller.resendOtp);
-router.get("/profile", requireAuth, controller.getProfile);
-router.post("/logout", requireAuth, controller.logout);
+router.get("/profile", authMiddleware, controller.getProfile);
+router.post("/logout", authMiddleware, controller.logout);
 
 if (process.env.NODE_ENV === "test" && process.env.E2E_TEST_HOOK_SECRET) {
   router.get("/__test__/pending-otp", (req, res) => {
