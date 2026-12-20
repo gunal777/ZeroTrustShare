@@ -3,6 +3,7 @@ const File = require("../model/File");
 const ShareLink = require("../model/ShareLink");
 const encryptionService = require("./encryption.service");
 const storageService = require("./storage.service");
+const { validateUploadedFile } = require("./fileValidation.service");
 
 const FILE_PUBLIC_FIELDS = "-storagePath -storedName -__v";
 
@@ -24,6 +25,8 @@ const uploadFile = async (fileData, ownerId) => {
   if (!ownerId) {
     throw createServiceError("Owner ID is required.", "UNAUTHORIZED", 401);
   }
+
+  await validateUploadedFile(fileData);
 
   const storedName = `${crypto.randomUUID()}.enc`;
   const encryptedBuffer = encryptionService.encryptFile(fileData.buffer);
