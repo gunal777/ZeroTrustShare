@@ -18,6 +18,7 @@ export default function ShareModal({ file, onClose }) {
   const { setLinks } = useVault();
   const notify = useToast();
   const [hours, setHours] = useState(24);
+  const [recipientEmail, setRecipientEmail] = useState("");
   const [password, setPassword] = useState("");
   const [allowDownload, setAllowDownload] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -30,15 +31,29 @@ export default function ShareModal({ file, onClose }) {
     event.preventDefault();
     setBusy(true);
     setError("");
+    const cleanRecipient = recipientEmail.trim();
     try {
       const result = await createShareLink({
         fileId: file._id,
         expiresAt: new Date(Date.now() + hours * 3600000).toISOString(),
+        recipientEmail: cleanRecipient || undefined,
         password: password || undefined,
         allowDownload,
       });
       setLink(result);
       setLinks((current) => [{ ...result, file }, ...current]);
+
+      if (cleanRecipient) {
+        if (result.emailSent) {
+          notify(`Link created and emailed to ${cleanRecipient}.`, {
+            variant: "success",
+          });
+        } else {
+          notify("Link created, but the email could not be sent.", {
+            variant: "danger",
+          });
+        }
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -82,6 +97,20 @@ export default function ShareModal({ file, onClose }) {
           </fieldset>
           <label className="field">
             <span>
+              Recipient email <small>optional</small>
+            </span>
+            <input
+              type="email"
+              className="text-input"
+              autoComplete="email"
+              placeholder="colleague@example.com"
+              value={recipientEmail}
+              onChange={(event) => setRecipientEmail(event.target.value)}
+              maxLength={254}
+            />
+          </label>
+          <label className="field">
+            <span>
               Password <small>optional</small>
             </span>
             <input
@@ -95,6 +124,11 @@ export default function ShareModal({ file, onClose }) {
               maxLength={72}
             />
           </label>
+          {recipientEmail.trim() && password && (
+            <p className="helper-text">
+              The password will not be included in the email—share it separately.
+            </p>
+          )}
           <label className="toggle-field">
             <span>
               <strong>Allow downloads</strong>
@@ -137,6 +171,12 @@ export default function ShareModal({ file, onClose }) {
             Only people with this link
             {link.isPasswordProtected ? " and its password" : ""} can access the
             file.
+            {link.recipientEmail && link.emailSent && (
+              <>
+                {" "}
+                We emailed the link to <strong>{link.recipientEmail}</strong>.
+              </>
+            )}
           </p>
           <label className="field">
             <span>Share link</span>

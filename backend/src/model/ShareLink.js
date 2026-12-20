@@ -19,6 +19,12 @@ const shareLinkSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    recipientEmail: {
+      type: String,
+      default: null,
+      lowercase: true,
+      trim: true,
+    },
     passwordHash: {
       type: String,
       default: null,

@@ -5,6 +5,8 @@ const createShareLink = async (req, res) => {
   const data = await service.createShareLink({
     ...req.body,
     ownerId: req.user._id,
+    senderName: req.user.name || req.user.email,
+    shareOrigin: req.headers.origin,
   });
 
   res.status(201).json({ success: true, data });
