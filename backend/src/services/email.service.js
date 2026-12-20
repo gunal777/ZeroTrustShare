@@ -1,11 +1,24 @@
 const BREVO_ENDPOINT = "https://api.brevo.com/v3/smtp/email";
 
+// Only populated during test runs when E2E_TEST_HOOK_SECRET is explicitly enabled.
+const testOtpByEmail = new Map();
+
+const isTestHookEnabled = () =>
+  process.env.NODE_ENV === "test" && Boolean(process.env.E2E_TEST_HOOK_SECRET);
+
 const getSender = () => ({
   name: process.env.BREVO_SENDER_NAME || "ZeroTrustShare",
   email: process.env.BREVO_SENDER_EMAIL,
 });
 
-async function sendEmail({ to, toName, subject, textContent, htmlContent, devLog }) {
+async function sendEmail({
+  to,
+  toName,
+  subject,
+  textContent,
+  htmlContent,
+  devLog,
+}) {
   const apiKey = process.env.BREVO_API_KEY;
   const sender = getSender();
 
@@ -62,6 +75,10 @@ async function sendEmail({ to, toName, subject, textContent, htmlContent, devLog
 }
 
 exports.sendVerificationOtpEmail = async ({ to, name, otp }) => {
+  if (isTestHookEnabled() && typeof to === "string") {
+    testOtpByEmail.set(to.trim().toLowerCase(), String(otp));
+  }
+
   const greeting = name ? `Hi ${name},` : "Hi,";
 
   return sendEmail({
@@ -82,6 +99,11 @@ exports.sendVerificationOtpEmail = async ({ to, name, otp }) => {
       </div>
     `,
   });
+};
+
+exports.getTestOtp = (email) => {
+  if (!isTestHookEnabled() || typeof email !== "string") return null;
+  return testOtpByEmail.get(email.trim().toLowerCase()) || null;
 };
 
 exports.sendShareNotificationEmail = async ({

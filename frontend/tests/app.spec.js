@@ -1,15 +1,34 @@
 import { test, expect } from "@playwright/test";
 
+const TEST_HOOK_ORIGIN =
+  process.env.E2E_API_ORIGIN || "http://127.0.0.1:5101";
+
+async function fetchTestOtp(request, email) {
+  const secret = process.env.E2E_TEST_HOOK_SECRET;
+  if (!secret) {
+    throw new Error("Set E2E_TEST_HOOK_SECRET in test env to fetch OTP.");
+  }
+
+  const res = await request.get(
+    `${TEST_HOOK_ORIGIN}/api/auth/__test__/pending-otp`,
+    {
+      params: { email },
+      headers: { "x-test-hook-secret": secret },
+    }
+  );
+
+  if (!res.ok()) {
+    throw new Error(`Failed to fetch test OTP for ${email}: ${res.status()}`);
+  }
+
+  const body = await res.json();
+  return body.otp;
+}
+
 async function completeEmailVerification(page, email) {
   await expect(page).toHaveURL(/\/verify-email$/);
 
-  const otp = process.env.E2E_TEST_OTP;
-  if (!otp) {
-    throw new Error(
-      `Set E2E_TEST_OTP (or wire a test-only OTP helper) to verify ${email} in Playwright.`
-    );
-  }
-
+  const otp = await fetchTestOtp(page.request, email);
   await page.getByLabel(/6-digit verification code/i).fill(otp);
   await page.getByRole("button", { name: /Verify email/i }).click();
 }
@@ -234,11 +253,7 @@ test("preview-only PDFs render pages without the browser plugin or a download ac
   });
   expect(signupRes.status()).toBe(202);
 
-  const otp = process.env.E2E_TEST_OTP;
-  if (!otp) {
-    throw new Error("Set E2E_TEST_OTP to verify the PDF E2E user.");
-  }
-
+  const otp = await fetchTestOtp(page.request, email);
   const verifyRes = await page.request.post("/api/auth/verify-email", {
     headers: { Origin: origin },
     data: { email, otp },
