@@ -1,5 +1,10 @@
 import { test, expect } from "@playwright/test";
 
+test.skip(
+  !process.env.E2E_TEST_HOOK_SECRET,
+  "Skipping E2E tests until E2E_TEST_HOOK_SECRET is configured in CI"
+);
+
 const TEST_HOOK_ORIGIN =
   process.env.E2E_API_ORIGIN || "http://127.0.0.1:5101";
 
