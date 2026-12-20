@@ -16,7 +16,7 @@ function formatTimer(seconds) {
 }
 
 export default function VerifyEmail() {
-  const { user, loading, verifyEmail, signOut } = useAuth();
+  const { user, loading, verifyEmail } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -119,7 +119,7 @@ export default function VerifyEmail() {
           </h1>
           <p>
             We sent a 6-digit verification code to confirm you own this email
-            address before unlocking uploads and share links.
+            address before creating your account and unlocking uploads.
           </p>
         </div>
         <p className="auth-story-footer">Your files. Your control. Always.</p>
@@ -129,21 +129,29 @@ export default function VerifyEmail() {
         <div className="auth-mobile-brand">
           <Brand />
         </div>
-        {user && (
-          <div className="auth-switch">
-            Wrong account?{" "}
-            <button
-              type="button"
-              className="btn btn--ghost"
-              onClick={async () => {
-                await signOut();
-                navigate("/login", { replace: true });
-              }}
-            >
-              Sign out
-            </button>
-          </div>
-        )}
+
+        <div className="auth-switch">
+          <button
+            type="button"
+            className="btn btn--ghost"
+            onClick={() =>
+              navigate("/signup", {
+                state: { email, name: location.state?.name || "" },
+              })
+            }
+          >
+            Edit email
+          </button>
+          <span style={{ opacity: 0.4, margin: "0 6px" }}>|</span>
+          <button
+            type="button"
+            className="btn btn--ghost"
+            onClick={() => navigate("/login")}
+          >
+            Back to sign in
+          </button>
+        </div>
+
         <div className="auth-form-wrap page-transition">
           <div className="auth-heading-icon">
             <Icon name="shield" size={25} />
@@ -154,14 +162,16 @@ export default function VerifyEmail() {
             Enter the 6-digit code sent to{" "}
             <strong>{email || "your email"}</strong>.{" "}
             {expiresIn > 0 ? (
-              <>Expires in <strong>{formatTimer(expiresIn)}</strong>.</>
+              <>
+                Expires in <strong>{formatTimer(expiresIn)}</strong>.
+              </>
             ) : (
               <strong>This code has expired. Request a new one below.</strong>
             )}
           </p>
 
           <form className="form-stack" onSubmit={submit}>
-            {!user && (
+            {!initialEmail && (
               <label className="field">
                 <span>Email address</span>
                 <input

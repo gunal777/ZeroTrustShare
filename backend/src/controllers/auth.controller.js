@@ -19,7 +19,10 @@ const authenticate = (method, status) => async (req, res) => {
 
 const login = authenticate("loginUser", 200);
 
-const register = authenticate("registerUser", 201);
+const register = async (req, res) => {
+  const data = await service.registerUser(req.body || {});
+  res.status(202).json({ success: true, ...data });
+};
 
 const verifyEmail = authenticate("verifyEmailOtp", 200);
 

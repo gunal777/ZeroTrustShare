@@ -49,9 +49,14 @@ export function AuthProvider({ children }) {
   const authenticate = async (mode, data) => {
     sequence.current++;
     const result = await api[mode](data);
+    setError("");
+
+    if (mode === "signup" && result.pending) {
+      return result;
+    }
+
     setSignedOut(false);
     setUser(result.user);
-    setError("");
     return result.user;
   };
 

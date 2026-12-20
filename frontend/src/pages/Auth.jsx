@@ -10,8 +10,8 @@ export default function Auth({ signup = false }) {
   const { user, loading, authenticate } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [name, setName] = useState(location.state?.name || "");
+  const [email, setEmail] = useState(location.state?.email || "");
   const [password, setPassword] = useState("");
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -39,19 +39,21 @@ export default function Auth({ signup = false }) {
 
     setBusy(true);
     try {
-      const signedInUser = await authenticate(signup ? "signup" : "login", {
+      const response = await authenticate(signup ? "signup" : "login", {
         name,
         email: cleanEmail,
         password,
       });
-      if (!signedInUser?.isEmailVerified) {
+
+      if (signup && response?.pending) {
         navigate("/verify-email", {
           replace: true,
-          state: { email: cleanEmail },
+          state: { email: response.email, name: name.trim() },
         });
-      } else {
-        navigate(destination, { replace: true });
+        return;
       }
+
+      navigate(destination, { replace: true });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -158,7 +160,7 @@ export default function Auth({ signup = false }) {
                   onChange={(e) => setName(e.target.value)}
                   maxLength={80}
                   required
-                  placeholder="Enter your full name"
+                  placeholder="Enter Your Name"
                 />
               </label>
             )}
@@ -214,7 +216,7 @@ export default function Auth({ signup = false }) {
               {busy ? (
                 <>
                   <span className="spinner spinner--small" />
-                  {signup ? "Creating your vault…" : "Signing in…"}
+                  {signup ? "Sending code…" : "Signing in…"}
                 </>
               ) : (
                 <>

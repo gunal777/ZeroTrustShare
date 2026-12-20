@@ -1,10 +1,12 @@
 const crypto = require("node:crypto");
 const jwt = require("jsonwebtoken");
 const User = require("../model/User");
+const PendingSignup = require("../model/PendingSignup");
 const { SESSION_SECONDS } = require("../config/session");
 const { sendVerificationOtpEmail } = require("./email.service");
 
 const OTP_TTL_MS = 5 * 60 * 1000; // 5 minutes
+const PENDING_TTL_MS = 15 * 60 * 1000; // 15 minutes before MongoDB auto-deletes
 const OTP_RESEND_COOLDOWN_MS = 60 * 1000; // 60 seconds
 const OTP_MAX_ATTEMPTS = 5;
 
@@ -36,7 +38,7 @@ function safeHashMatch(storedHash, incomingOtp) {
   return crypto.timingSafeEqual(a, b);
 }
 
-function validate(email, password, signup) {
+function validateEmail(email) {
   if (
     typeof email !== "string" ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
@@ -44,6 +46,11 @@ function validate(email, password, signup) {
   ) {
     throw fail("Enter a valid email address.");
   }
+  return email.trim().toLowerCase();
+}
+
+function validate(email, password, signup) {
+  const normalizedEmail = validateEmail(email);
 
   if (
     typeof password !== "string" ||
@@ -52,6 +59,8 @@ function validate(email, password, signup) {
   ) {
     throw fail("Use a password of at least 8 characters and at most 72 bytes.");
   }
+
+  return normalizedEmail;
 }
 
 function result(user) {
@@ -74,47 +83,62 @@ function result(user) {
 }
 
 exports.registerUser = async ({ email, password, name = "" }) => {
-  validate(email, password, true);
+  const normalizedEmail = validate(email, password, true);
 
   if (typeof name !== "string" || name.trim().length > 80) {
     throw fail("Name must be 80 characters or fewer.");
   }
 
-  const normalizedEmail = email.trim().toLowerCase();
-
   if (await User.exists({ email: normalizedEmail })) {
     throw fail("An account with this email already exists.", 409);
   }
 
-  const otp = generateOtp();
   const now = new Date();
+  const otp = generateOtp();
 
-  const user = await User.create({
-    email: normalizedEmail,
-    password,
-    name: name.trim(),
-    isEmailVerified: false,
-    emailOtpHash: hashOtp(otp),
-    emailOtpExpiresAt: new Date(now.getTime() + OTP_TTL_MS),
-    emailOtpAttempts: 0,
-    emailOtpLastSentAt: now,
-  });
+  // Upsert pending signup so retrying signup replaces the old unverified attempt
+  const existing = await PendingSignup.findOne({ email: normalizedEmail });
+  if (existing) {
+    existing.name = name.trim();
+    existing.password = password;
+    existing.otpHash = hashOtp(otp);
+    existing.otpExpiresAt = new Date(now.getTime() + OTP_TTL_MS);
+    existing.otpAttempts = 0;
+    existing.otpLastSentAt = now;
+    existing.expiresAt = new Date(now.getTime() + PENDING_TTL_MS);
+    await existing.save();
+  } else {
+    await PendingSignup.create({
+      name: name.trim(),
+      email: normalizedEmail,
+      password,
+      otpHash: hashOtp(otp),
+      otpExpiresAt: new Date(now.getTime() + OTP_TTL_MS),
+      otpAttempts: 0,
+      otpLastSentAt: now,
+      expiresAt: new Date(now.getTime() + PENDING_TTL_MS),
+    });
+  }
 
   await sendVerificationOtpEmail({
-    to: user.email,
-    name: user.name,
+    to: normalizedEmail,
+    name: name.trim(),
     otp,
   });
 
-  return result(user);
+  return {
+    pending: true,
+    email: normalizedEmail,
+    message: "Verification code sent. Please check your email.",
+  };
 };
 
 exports.loginUser = async ({ email, password }) => {
-  validate(email, password, false);
+  const normalizedEmail = validate(email, password, false);
 
-  const user = await User.findOne({
-    email: email.trim().toLowerCase(),
-  }).select("+password +tokenVersion");
+  const user = await User.findOne({ email: normalizedEmail }).select(
+    "+password +tokenVersion"
+  );
 
   if (!user || !(await user.comparePassword(password))) {
     throw fail("Invalid email or password.", 401);
@@ -124,41 +148,32 @@ exports.loginUser = async ({ email, password }) => {
 };
 
 exports.verifyEmailOtp = async ({ email, otp }) => {
-  if (typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-    throw fail("Enter a valid email address.");
-  }
+  const normalizedEmail = validateEmail(email);
+
   if (typeof otp !== "string" || !/^\d{6}$/.test(otp.trim())) {
     throw fail("Enter the 6-digit verification code.");
   }
 
-  const user = await User.findOne({
-    email: email.trim().toLowerCase(),
-  }).select("+tokenVersion +emailOtpHash +emailOtpExpiresAt +emailOtpAttempts");
+  const pending = await PendingSignup.findOne({
+    email: normalizedEmail,
+  }).select("+password +otpHash");
 
-  if (!user) {
-    throw fail("Invalid email or verification code.", 400);
+  if (!pending) {
+    throw fail("Signup session expired or not found. Please sign up again.", 400);
   }
 
-  if (user.isEmailVerified) {
-    return result(user);
-  }
-
-  if (!user.emailOtpHash || !user.emailOtpExpiresAt) {
-    throw fail("No active verification code. Please request a new one.", 400);
-  }
-
-  if (user.emailOtpAttempts >= OTP_MAX_ATTEMPTS) {
+  if (pending.otpAttempts >= OTP_MAX_ATTEMPTS) {
     throw fail("Too many failed attempts. Please request a new code.", 429);
   }
 
-  if (user.emailOtpExpiresAt.getTime() < Date.now()) {
+  if (pending.otpExpiresAt.getTime() < Date.now()) {
     throw fail("Verification code has expired. Please request a new one.", 400);
   }
 
-  if (!safeHashMatch(user.emailOtpHash, otp.trim())) {
-    user.emailOtpAttempts += 1;
-    await user.save();
-    const remaining = Math.max(0, OTP_MAX_ATTEMPTS - user.emailOtpAttempts);
+  if (!safeHashMatch(pending.otpHash, otp.trim())) {
+    pending.otpAttempts += 1;
+    await pending.save();
+    const remaining = Math.max(0, OTP_MAX_ATTEMPTS - pending.otpAttempts);
     throw fail(
       remaining > 0
         ? `Incorrect verification code. ${remaining} attempt(s) left.`
@@ -167,54 +182,51 @@ exports.verifyEmailOtp = async ({ email, otp }) => {
     );
   }
 
-  user.isEmailVerified = true;
-  user.emailOtpHash = null;
-  user.emailOtpExpiresAt = null;
-  user.emailOtpAttempts = 0;
-  await user.save();
+  if (await User.exists({ email: normalizedEmail })) {
+    await PendingSignup.deleteOne({ _id: pending._id });
+    throw fail("An account with this email already exists.", 409);
+  }
+
+  const user = await User.create({
+    name: pending.name,
+    email: pending.email,
+    password: pending.password, // Already bcrypt-hashed
+    isEmailVerified: true,
+  });
+
+  await PendingSignup.deleteOne({ _id: pending._id });
 
   return result(user);
 };
 
 exports.resendVerificationOtp = async ({ email }) => {
-  if (typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-    throw fail("Enter a valid email address.");
-  }
+  const normalizedEmail = validateEmail(email);
 
-  const user = await User.findOne({
-    email: email.trim().toLowerCase(),
-  }).select("+emailOtpLastSentAt");
+  const pending = await PendingSignup.findOne({ email: normalizedEmail });
 
-  if (!user) {
-    // Avoid revealing whether an email exists
-    return { message: "If the account exists, a verification code has been sent." };
-  }
-
-  if (user.isEmailVerified) {
-    throw fail("This email is already verified.", 400);
+  if (!pending) {
+    throw fail("No pending signup found for this email. Please sign up again.", 404);
   }
 
   const now = Date.now();
-  if (
-    user.emailOtpLastSentAt &&
-    now - user.emailOtpLastSentAt.getTime() < OTP_RESEND_COOLDOWN_MS
-  ) {
+  if (now - pending.otpLastSentAt.getTime() < OTP_RESEND_COOLDOWN_MS) {
     const waitSeconds = Math.ceil(
-      (OTP_RESEND_COOLDOWN_MS - (now - user.emailOtpLastSentAt.getTime())) / 1000
+      (OTP_RESEND_COOLDOWN_MS - (now - pending.otpLastSentAt.getTime())) / 1000
     );
     throw fail(`Please wait ${waitSeconds}s before requesting a new code.`, 429);
   }
 
   const otp = generateOtp();
-  user.emailOtpHash = hashOtp(otp);
-  user.emailOtpExpiresAt = new Date(now + OTP_TTL_MS);
-  user.emailOtpAttempts = 0;
-  user.emailOtpLastSentAt = new Date(now);
-  await user.save();
+  pending.otpHash = hashOtp(otp);
+  pending.otpExpiresAt = new Date(now + OTP_TTL_MS);
+  pending.otpAttempts = 0;
+  pending.otpLastSentAt = new Date(now);
+  pending.expiresAt = new Date(now + PENDING_TTL_MS);
+  await pending.save();
 
   await sendVerificationOtpEmail({
-    to: user.email,
-    name: user.name,
+    to: pending.email,
+    name: pending.name,
     otp,
   });
 

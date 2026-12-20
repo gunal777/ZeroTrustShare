@@ -52,7 +52,7 @@ const userSchema = new mongoose.Schema(
 
 // Pre-save hook: Hash password with bcrypt before saving
 userSchema.pre("save", async function () {
-  if (!this.isModified("password")) {
+  if (!this.isModified("password") || this.password.startsWith("$2")) {
     return;
   }
 
