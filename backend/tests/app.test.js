@@ -1,4 +1,4 @@
-const { before, beforeEach, after, test } = require("node:test");
+const { before, after, test } = require("node:test");
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
 const { Readable } = require("node:stream");
@@ -19,6 +19,11 @@ const content = Buffer.from(
   "Private test document. Only the owner and permitted recipients may read this.",
 );
 
+// Capture OTPs logged by email.service.js in dev/test mode so integration tests
+// can verify real PendingSignup -> User promotion without hitting Brevo.
+const latestOtpByEmail = new Map();
+const originalConsoleLog = console.log;
+
 // In-memory fake S3 bucket: Key -> Buffer. Replaces real S3 calls in tests
 // so the suite never touches an actual AWS bucket.
 const s3Store = new Map();
@@ -29,6 +34,19 @@ before(async () => {
   process.env.JWT_SECRET = crypto.randomBytes(48).toString("hex");
   process.env.ENCRYPTION_KEY = crypto.randomBytes(32).toString("hex");
   process.env.APP_ORIGIN = origin;
+  delete process.env.BREVO_API_KEY;
+  delete process.env.BREVO_SENDER_EMAIL;
+
+  console.log = (...args) => {
+    const line = args.join(" ");
+    const match = line.match(/\[DEV EMAIL\] OTP(?:\s+for\s+|\s*:\s*)(\d{6})\s*->\s*(\S+)|\[DEV EMAIL\] OTP for (\S+):\s*(\d{6})/);
+    if (match) {
+      const email = (match[2] || match[3] || "").toLowerCase();
+      const otp = match[1] || match[4];
+      if (email && otp) latestOtpByEmail.set(email, otp);
+    }
+    originalConsoleLog(...args);
+  };
 
   // Dummy, non-functional AWS config: storage.service.js reads these at
   // module load time to construct its S3Client, but every call is
@@ -62,17 +80,21 @@ before(async () => {
   app = require("../src/app");
   await Promise.all([
     require("../src/model/User").init(),
+    require("../src/model/PendingSignup").init(),
     require("../src/model/File").init(),
     require("../src/model/ShareLink").init(),
   ]);
   owner = request.agent(app);
   other = request.agent(app);
 });
+
 after(async () => {
+  console.log = originalConsoleLog;
   s3Mock.restore();
   await mongoose.disconnect();
   if (mongo) await mongo.stop();
 });
+
 test("health, security headers, API 404 and unauthenticated routes", async () => {
   const health = await request(app).get("/api/health").expect(200);
   assert.equal(health.body.status, "ok");
@@ -82,13 +104,15 @@ test("health, security headers, API 404 and unauthenticated routes", async () =>
   await request(app).get("/api/share").expect(401);
   await request(app).get("/api/missing").expect(404);
 });
-test("signup validates values, sets HttpOnly cookie and hides sensitive fields", async () => {
+
+test("signup queues pending verification, verifies OTP, sets HttpOnly cookie and hides sensitive fields", async () => {
   await owner
     .post("/api/auth/signup")
     .set("Origin", origin)
     .send({ email: "bad", password: "short" })
     .expect(400);
-  const result = await owner
+
+  const pendingOwner = await owner
     .post("/api/auth/signup")
     .set("Origin", origin)
     .send({
@@ -96,13 +120,35 @@ test("signup validates values, sets HttpOnly cookie and hides sensitive fields",
       email: "Owner+vault@example.technology",
       password: "owner-password-123",
     })
-    .expect(201);
-  ownerCookie = result.headers["set-cookie"][0].split(";")[0];
-  assert.match(result.headers["set-cookie"][0], /HttpOnly/);
-  assert.match(result.headers["set-cookie"][0], /SameSite=Lax/);
-  assert.equal(result.body.user.name, "Test Owner");
-  assert.equal(result.body.token, undefined);
-  assert.equal(result.body.user.password, undefined);
+    .expect(202);
+
+  assert.equal(pendingOwner.body.pending, true);
+  assert.equal(pendingOwner.body.email, "owner+vault@example.technology");
+  assert.equal(pendingOwner.headers["set-cookie"], undefined);
+
+  // Unverified pending signup cannot authenticate profile yet.
+  await owner.get("/api/auth/profile").expect(401);
+
+  const ownerOtp = latestOtpByEmail.get("owner+vault@example.technology");
+  assert.ok(ownerOtp, "expected OTP to be captured for owner signup");
+
+  const verifiedOwner = await owner
+    .post("/api/auth/verify-email")
+    .set("Origin", origin)
+    .send({
+      email: "owner+vault@example.technology",
+      otp: ownerOtp,
+    })
+    .expect(200);
+
+  ownerCookie = verifiedOwner.headers["set-cookie"][0].split(";")[0];
+  assert.match(verifiedOwner.headers["set-cookie"][0], /HttpOnly/);
+  assert.match(verifiedOwner.headers["set-cookie"][0], /SameSite=Lax/);
+  assert.equal(verifiedOwner.body.user.name, "Test Owner");
+  assert.equal(verifiedOwner.body.user.isEmailVerified, true);
+  assert.equal(verifiedOwner.body.token, undefined);
+  assert.equal(verifiedOwner.body.user.password, undefined);
+
   await owner
     .post("/api/auth/signup")
     .set("Origin", origin)
@@ -111,14 +157,26 @@ test("signup validates values, sets HttpOnly cookie and hides sensitive fields",
       password: "owner-password-123",
     })
     .expect(409);
+
   await other
     .post("/api/auth/signup")
     .set("Origin", origin)
     .send({ email: "other@example.test", password: "other-password-123" })
-    .expect(201);
+    .expect(202);
+
+  const otherOtp = latestOtpByEmail.get("other@example.test");
+  assert.ok(otherOtp, "expected OTP to be captured for other signup");
+
+  await other
+    .post("/api/auth/verify-email")
+    .set("Origin", origin)
+    .send({ email: "other@example.test", otp: otherOtp })
+    .expect(200);
+
   const profile = await owner.get("/api/auth/profile").expect(200);
   assert.equal(profile.body.user.email, "owner+vault@example.technology");
 });
+
 test("CSRF rejects untrusted origins and cookie writes without an origin", async () => {
   await owner
     .post("/api/auth/logout")
@@ -128,6 +186,7 @@ test("CSRF rejects untrusted origins and cookie writes without an origin", async
   await owner.post("/api/auth/logout").send({}).expect(403);
   await owner.get("/api/auth/profile").expect(200);
 });
+
 test("upload stores authenticated ciphertext and returns only public fields", async () => {
   const result = await owner
     .post("/api/files/upload")
@@ -141,8 +200,6 @@ test("upload stores authenticated ciphertext and returns only public fields", as
   assert.equal(file.storagePath, undefined);
   assert.equal(file.storedName, undefined);
   const stored = await require("../src/model/File").findById(file._id);
-  // stored.storagePath is now the S3 object key; read straight from the
-  // fake bucket instead of the filesystem.
   const ciphertext = s3Store.get(stored.storagePath);
   assert.ok(ciphertext, "expected an object to have been stored under this key");
   assert.equal(ciphertext.subarray(0, 4).toString(), "ZTS1");
@@ -156,6 +213,7 @@ test("upload stores authenticated ciphertext and returns only public fields", as
   assert.match(downloaded.headers["content-disposition"], /attachment/);
   await owner.get("/api/files/download/" + file._id).expect(200);
 });
+
 test("tenant isolation prevents reading, sharing, downloading or deleting another users file", async () => {
   assert.equal(
     (await other.get("/api/files").expect(200)).body.files.length,
@@ -174,6 +232,7 @@ test("tenant isolation prevents reading, sharing, downloading or deleting anothe
     .expect(404);
   await owner.get("/api/files/not-an-id").expect(400);
 });
+
 test("upload rejects unsupported formats and oversize documents", async () => {
   await owner
     .post("/api/files/upload")
@@ -192,6 +251,7 @@ test("upload rejects unsupported formats and oversize documents", async () => {
     })
     .expect(413);
 });
+
 test("password-protected links persist without exposing hashes or counting metadata views", async () => {
   const result = await owner
     .post("/api/share")
@@ -214,6 +274,7 @@ test("password-protected links persist without exposing hashes or counting metad
     0,
   );
 });
+
 test("share access validates password, supports download and preview, and counts accesses atomically", async () => {
   await request(app)
     .post("/api/share/" + shared.token + "/download")
@@ -237,6 +298,7 @@ test("share access validates password, supports download and preview, and counts
     .expect(200);
   assert.equal((await owner.get("/api/share")).body.links[0].accessCount, 3);
 });
+
 test("preview-only permission denies download and validates link options", async () => {
   const result = await owner
     .post("/api/share")
@@ -268,6 +330,7 @@ test("preview-only permission denies download and validates link options", async
     .send({ fileId: file._id, password: { $ne: null } })
     .expect(400);
 });
+
 test("revocation is owner-only, idempotent and blocks every public access route", async () => {
   await other
     .delete("/api/share/" + shared.token)
@@ -297,9 +360,11 @@ test("revocation is owner-only, idempotent and blocks every public access route"
     true,
   );
 });
+
 test("expired links cannot be opened or downloaded", async () => {
   const model = require("../src/model/ShareLink");
   const link = await model.findOne({ isRevoked: false });
+  assert.ok(link, "expected an active non-revoked link");
   await model.updateOne(
     { _id: link._id },
     { expiresAt: new Date(Date.now() - 1000) },
@@ -312,16 +377,17 @@ test("expired links cannot be opened or downloaded", async () => {
     .send({})
     .expect(410);
 });
+
 test("deletion removes ciphertext and associated links", async () => {
   await owner
     .delete("/api/files/" + file._id)
     .set("Origin", origin)
     .expect(200);
   assert.equal((await owner.get("/api/share")).body.links.length, 0);
-  // Fake bucket should be empty once the object has been deleted from S3.
   assert.equal(s3Store.size, 0);
   await owner.get("/api/files/" + file._id).expect(404);
 });
+
 test("logout invalidates existing tokens and login restores a new session", async () => {
   await owner
     .post("/api/auth/logout")
@@ -347,6 +413,7 @@ test("logout invalidates existing tokens and login restores a new session", asyn
     .expect(200);
   await owner.get("/api/auth/profile").expect(200);
 });
+
 test("login attempts are rate limited", async () => {
   let status;
   for (let i = 0; i < 16; i++)
