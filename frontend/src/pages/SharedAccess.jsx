@@ -1,5 +1,4 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-const PdfPreview = lazy(() => import("../components/PdfPreview"));
 import { Link, useParams } from "react-router-dom";
 import {
   getShareInfo,
@@ -11,6 +10,9 @@ import { Brand } from "../components/AppLayout";
 import { formatBytes, formatDate, extFromName } from "../utils/format";
 import { Empty, Loading } from "../components/State";
 import Icon from "../components/Icon";
+import styles from "./SharedAccess.module.css";
+
+const PdfPreview = lazy(() => import("../components/PdfPreview"));
 
 export default function SharedAccess() {
   const { token } = useParams();
@@ -61,13 +63,13 @@ function SharedFile({ token }) {
       const result = await (
         kind === "preview" ? previewShareLink : unlockShareLink
       )(token, password);
-      if (kind === "preview")
+      if (kind === "preview") {
         setPreview(
           data.file.mimeType === "text/plain"
             ? { text: await result.blob.text() }
             : { blob: result.blob }
         );
-      else {
+      } else {
         triggerBlobDownload(result.blob, result.filename || data.file.name);
         setDownloaded(true);
       }
@@ -82,20 +84,35 @@ function SharedFile({ token }) {
     }
   }
 
+  const ext = data ? extFromName(data.file.name) : "";
+  const extClass = ext.toLowerCase();
+
   return (
-    <div className="public-page">
-      <header className="public-header">
+    <div className="public-shell">
+      <header className="public-shell-header">
         <Brand />
-        <Link className="btn btn--small" to="/">
+        <Link className="btn btn--secondary btn--small" to="/">
           My workspace
-          <Icon name="arrow" size={16} />
+          <Icon name="arrow" size={14} />
         </Link>
       </header>
-      <div className={"public-share-layout" + (preview ? " has-preview" : "")}>
-        <section className="public-share-card page-transition">
-          {status === "loading" ? (
+
+      <main
+        className={
+          styles.layout +
+          (status !== "ready"
+            ? " " + styles.layoutState
+            : preview
+              ? " " + styles.layoutPreview
+              : "")
+        }
+      >
+        {status === "loading" ? (
+          <div className={styles.dossierSingle}>
             <Loading />
-          ) : status !== "ready" ? (
+          </div>
+        ) : status !== "ready" ? (
+          <div className={styles.dossierSingle + " page-transition"}>
             <Empty
               icon="lock"
               title={
@@ -115,7 +132,7 @@ function SharedFile({ token }) {
               action={
                 status === "error" && (
                   <button
-                    className="btn"
+                    className="btn btn--secondary"
                     onClick={() => setRetry((value) => value + 1)}
                   >
                     Try again
@@ -123,35 +140,78 @@ function SharedFile({ token }) {
                 )
               }
             />
-          ) : (
-            <>
-              <span className="public-share-emblem">
-                <Icon
-                  name={data.passwordRequired ? "lock" : "shield"}
-                  size={29}
-                />
-              </span>
-              <span className="eyebrow">SHARED WITH YOU</span>
-              <h1>
-                {data.passwordRequired
-                  ? "A little privacy, first."
-                  : "A file, just for you."}
-              </h1>
-              <p className="muted">
-                {data.passwordRequired
-                  ? "Enter the password from the sender to access this file."
-                  : "Your file is ready. Access is available until the link expires."}
-              </p>
-              <div className="shared-file">
-                <span className="file-icon">
-                  <Icon name="file" size={24} />
-                  <small>{extFromName(data.file.name)}</small>
-                </span>
-                <div>
-                  <strong>{data.file.name}</strong>
-                  <small>{formatBytes(data.file.size)}</small>
+          </div>
+        ) : (
+          <section
+            className={
+              styles.dossier +
+              (preview ? " " + styles.dossierPreview : "") +
+              " page-transition"
+            }
+          >
+            <div className={styles.infoPane}>
+              <div>
+                <div className={styles.infoTop}>
+                  <span className="badge badge--active">
+                    <span
+                      className="status-dot status-dot--positive"
+                      aria-hidden="true"
+                    />
+                    Shared file
+                  </span>
+                  <Icon
+                    name={data.passwordRequired ? "lock" : "shield"}
+                    size={16}
+                  />
+                </div>
+
+                <div className={styles.fileHeading}>
+                  <span className={"file-type file-type--" + extClass}>
+                    {ext}
+                  </span>
+                  <div>
+                    <h1>{data.file.name}</h1>
+                    <small>{formatBytes(data.file.size)}</small>
+                  </div>
                 </div>
               </div>
+
+              <div className={styles.metaList}>
+                <div className={styles.metaRow}>
+                  <span className={styles.metaKey}>Expires</span>
+                  <span className={styles.metaVal}>
+                    {formatDate(data.expiresAt)}
+                  </span>
+                </div>
+                <div className={styles.metaRow}>
+                  <span className={styles.metaKey}>Mode</span>
+                  <span className={styles.metaVal}>
+                    {data.allowDownload ? "Download & preview" : "Preview only"}
+                  </span>
+                </div>
+                <div className={styles.metaRow}>
+                  <span className={styles.metaKey}>Protection</span>
+                  <span className={styles.metaVal}>
+                    {data.passwordRequired
+                      ? "Password required"
+                      : "Link access"}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className={styles.actionPane}>
+              <h2 className={styles.actionTitle}>
+                {data.passwordRequired
+                  ? "Enter password to open"
+                  : "Access this file"}
+              </h2>
+              <p className={styles.actionLead}>
+                {data.passwordRequired
+                  ? "The sender protected this file with a password."
+                  : "Available until this link expires or is revoked."}
+              </p>
+
               <form
                 className="form-stack"
                 onSubmit={(event) => {
@@ -174,19 +234,23 @@ function SharedFile({ token }) {
                     />
                   </label>
                 )}
+
                 {error && (
                   <p className="field-error" role="alert">
-                    {error}
+                    <Icon name="alert" size={16} />
+                    <span>{error}</span>
                   </p>
                 )}
+
                 {downloaded && (
-                  <p className="success-message" role="status">
-                    <Icon name="check" size={17} />
+                  <p className={styles.successLine} role="status">
+                    <Icon name="check" size={16} />
                     Download started.
                   </p>
                 )}
+
                 <button
-                  className="btn btn--primary btn--full"
+                  className="btn btn--primary btn--full btn--large"
                   disabled={Boolean(busy)}
                 >
                   {busy ? (
@@ -194,7 +258,7 @@ function SharedFile({ token }) {
                   ) : (
                     <Icon
                       name={data.allowDownload ? "download" : "eye"}
-                      size={18}
+                      size={15}
                     />
                   )}
                   {busy
@@ -205,45 +269,44 @@ function SharedFile({ token }) {
                         : "Download file"
                       : "Open preview"}
                 </button>
+
                 {data.allowDownload &&
                   ["text/plain", "application/pdf"].includes(
                     data.file.mimeType
                   ) && (
                     <button
-                      className="btn btn--full"
+                      className="btn btn--secondary btn--full"
                       type="button"
                       disabled={
                         Boolean(busy) || (data.passwordRequired && !password)
                       }
                       onClick={() => access("preview")}
                     >
-                      <Icon name="eye" size={18} />
+                      <Icon name="eye" size={15} />
                       Preview file
                     </button>
                   )}
               </form>
-              <div className="share-expiry">
-                <Icon name="clock" size={14} />
-                Expires {formatDate(data.expiresAt)}
-              </div>
+
               {!data.allowDownload && (
-                <p className="helper-text">
-                  The owner has enabled preview-only access.
+                <p className={styles.note}>
+                  The owner has enabled preview-only access for this link.
                 </p>
               )}
-            </>
-          )}
-        </section>
+            </div>
+          </section>
+        )}
+
         {preview && (
-          <section className="preview-panel">
-            <div className="panel-heading">
+          <section className={styles.previewPanel}>
+            <div className={styles.previewHeader}>
               <h2>File preview</h2>
               <button
                 className="icon-btn"
                 onClick={() => setPreview(null)}
                 aria-label="Close preview"
               >
-                <Icon name="close" />
+                <Icon name="close" size={16} />
               </button>
             </div>
             {preview.blob ? (
@@ -251,15 +314,18 @@ function SharedFile({ token }) {
                 <PdfPreview blob={preview.blob} />
               </Suspense>
             ) : (
-              <pre className="text-preview">{preview.text}</pre>
+              <pre className={"text-preview " + styles.textPreview}>
+                {preview.text}
+              </pre>
             )}
           </section>
         )}
-      </div>
-      <p className="public-footer">
-        <Icon name="shield" size={16} />
-        Shared securely with ZeroTrust Vault
-      </p>
+      </main>
+
+      <footer className={styles.footer}>
+        <Icon name="lock" size={14} />
+        <span>Shared securely via ZeroTrust Vault</span>
+      </footer>
     </div>
   );
 }

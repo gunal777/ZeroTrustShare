@@ -4,11 +4,15 @@ import { extFromName, formatBytes, formatDate } from "../utils/format";
 import { useVault } from "../context/vault";
 import { useToast } from "./toast";
 import Icon from "./Icon";
+import styles from "./FileRow.module.css";
 
-export default function FileRow({ file }) {
+export default function FileRow({ file, compact = false }) {
   const { setShareTarget, setDeleteTarget } = useVault();
   const notify = useToast();
   const [busy, setBusy] = useState(false);
+
+  const ext = extFromName(file.originalName);
+  const extClass = ext.toLowerCase();
 
   async function download() {
     setBusy(true);
@@ -24,27 +28,42 @@ export default function FileRow({ file }) {
   }
 
   return (
-    <div className="file-row" role="listitem">
-      <span
-        className={
-          "file-icon file-icon--" + extFromName(file.originalName).toLowerCase()
-        }
-      >
-        <Icon name="file" size={22} />
-        <small>{extFromName(file.originalName)}</small>
-      </span>
-      <div className="file-row-main">
-        <strong title={file.originalName}>{file.originalName}</strong>
-        <span>
-          {formatBytes(file.size)} <span className="footer-dot">·</span>{" "}
-          {formatDate(file.createdAt)}
-        </span>
+    <div
+      className={styles.row + (compact ? " " + styles.rowCompact : "")}
+      role="listitem"
+    >
+      <div className={styles.nameCell}>
+        <span className={"file-type file-type--" + extClass}>{ext}</span>
+        <div className={styles.nameText}>
+          <strong title={file.originalName}>{file.originalName}</strong>
+          <span className={styles.mobileMeta}>
+            {formatBytes(file.size)} · {formatDate(file.createdAt)}
+          </span>
+        </div>
       </div>
-      <span className="badge badge--success file-status">
-        <Icon name="lock" size={11} />
-        Encrypted
+
+      <span className={styles.monoCell + " " + styles.sizeCell}>
+        {formatBytes(file.size)}
       </span>
-      <div className="file-actions">
+
+      {!compact && (
+        <>
+          <span className={styles.monoCell + " " + styles.dateCell}>
+            {formatDate(file.createdAt)}
+          </span>
+          <span className={styles.statusCell}>
+            <span className="badge badge--success">
+              <span
+                className="status-dot status-dot--positive"
+                aria-hidden="true"
+              />
+              Encrypted
+            </span>
+          </span>
+        </>
+      )}
+
+      <div className={styles.actions}>
         <button
           className="icon-btn"
           onClick={download}
@@ -55,7 +74,7 @@ export default function FileRow({ file }) {
           {busy ? (
             <span className="spinner spinner--small" />
           ) : (
-            <Icon name="download" size={18} />
+            <Icon name="download" size={16} />
           )}
         </button>
         <button
@@ -64,7 +83,7 @@ export default function FileRow({ file }) {
           aria-label={"Share " + file.originalName}
           title="Share"
         >
-          <Icon name="link" size={18} />
+          <Icon name="link" size={16} />
         </button>
         <button
           className="icon-btn icon-btn--danger"
@@ -72,7 +91,7 @@ export default function FileRow({ file }) {
           aria-label={"Delete " + file.originalName}
           title="Delete"
         >
-          <Icon name="trash" size={18} />
+          <Icon name="trash" size={16} />
         </button>
       </div>
     </div>

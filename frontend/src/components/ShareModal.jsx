@@ -6,6 +6,7 @@ import { useToast } from "./toast";
 import Modal from "./Modal";
 import Icon from "./Icon";
 import { formatDate } from "../utils/format";
+import styles from "./ShareModal.module.css";
 
 const EXPIRIES = [
   { label: "1 hour", hours: 1 },
@@ -24,6 +25,7 @@ export default function ShareModal({ file, onClose }) {
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState(null);
   const [error, setError] = useState("");
+
   const previewable = ["application/pdf", "text/plain"].includes(file.mimeType);
   const url = link ? window.location.origin + "/share/" + link.token : "";
 
@@ -72,7 +74,7 @@ export default function ShareModal({ file, onClose }) {
 
   return (
     <Modal
-      title={link ? "Ready to share." : "Share on your terms."}
+      title={link ? "Share link created" : "Create share link"}
       description={file.originalName}
       onClose={onClose}
       busy={busy}
@@ -81,12 +83,12 @@ export default function ShareModal({ file, onClose }) {
         <form className="form-stack" onSubmit={create}>
           <fieldset className="field">
             <legend>Link expires in</legend>
-            <div className="segmented">
+            <div className={styles.segmented}>
               {EXPIRIES.map((option) => (
                 <button
                   type="button"
                   key={option.hours}
-                  className={hours === option.hours ? "is-active" : ""}
+                  className={hours === option.hours ? styles.active : ""}
                   aria-pressed={hours === option.hours}
                   onClick={() => setHours(option.hours)}
                 >
@@ -95,6 +97,7 @@ export default function ShareModal({ file, onClose }) {
               ))}
             </div>
           </fieldset>
+
           <label className="field">
             <span>
               Recipient email <small>optional</small>
@@ -109,6 +112,7 @@ export default function ShareModal({ file, onClose }) {
               maxLength={254}
             />
           </label>
+
           <label className="field">
             <span>
               Password <small>optional</small>
@@ -117,25 +121,27 @@ export default function ShareModal({ file, onClose }) {
               type="password"
               className="text-input"
               autoComplete="new-password"
-              placeholder="Add an extra layer of privacy"
+              placeholder="Minimum 4 characters"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               minLength={password ? 4 : undefined}
               maxLength={72}
             />
           </label>
+
           {recipientEmail.trim() && password && (
             <p className="helper-text">
               The password will not be included in the email—share it separately.
             </p>
           )}
-          <label className="toggle-field">
-            <span>
+
+          <label className={styles.toggleField}>
+            <span className={styles.toggleCopy}>
               <strong>Allow downloads</strong>
               <small>
                 {previewable
-                  ? "Turn off for preview-only access."
-                  : "Required for Word documents."}
+                  ? "Turn off for preview-only access"
+                  : "Required for Word documents"}
               </small>
             </span>
             <input
@@ -144,30 +150,35 @@ export default function ShareModal({ file, onClose }) {
               disabled={!previewable}
               onChange={(event) => setAllowDownload(event.target.checked)}
             />
-            <span className="toggle-track" aria-hidden="true" />
+            <span className={styles.toggleTrack} aria-hidden="true" />
           </label>
+
           {!allowDownload && (
             <p className="helper-text">
               Preview-only hides the download action. Recipients can still
               capture or save content they can view.
             </p>
           )}
+
           {error && (
             <p className="field-error" role="alert">
-              {error}
+              <Icon name="alert" size={16} />
+              <span>{error}</span>
             </p>
           )}
-          <button className="btn btn--primary btn--full" disabled={busy}>
+
+          <button className="btn btn--primary btn--full btn--large" disabled={busy}>
             {busy ? "Creating link…" : "Create share link"}
-            <Icon name="link" size={17} />
+            <Icon name="link" size={15} />
           </button>
         </form>
       ) : (
-        <div className="share-result">
-          <span className="success-emblem">
-            <Icon name="check" size={28} />
-          </span>
-          <p>
+        <div className={styles.result}>
+          <div className={styles.resultHeader}>
+            <Icon name="check" size={16} />
+            <span>Link ready to share</span>
+          </div>
+          <p className={styles.resultSummary}>
             Only people with this link
             {link.isPasswordProtected ? " and its password" : ""} can access the
             file.
@@ -178,9 +189,10 @@ export default function ShareModal({ file, onClose }) {
               </>
             )}
           </p>
+
           <label className="field">
             <span>Share link</span>
-            <div className="link-copy">
+            <div className={styles.copyRow}>
               <input
                 className="text-input"
                 aria-label="Share link"
@@ -188,32 +200,42 @@ export default function ShareModal({ file, onClose }) {
                 value={url}
                 onFocus={(event) => event.target.select()}
               />
-              <button className="btn btn--primary" onClick={copy}>
-                <Icon name="copy" size={17} />
+              <button type="button" className="btn btn--primary" onClick={copy}>
+                <Icon name="copy" size={15} />
                 Copy
               </button>
             </div>
           </label>
-          <div className="link-details">
-            <span>
-              <Icon name="clock" size={15} />
-              Expires {formatDate(link.expiresAt)}
-            </span>
-            <span>
-              <Icon
-                name={link.isPasswordProtected ? "lock" : "link"}
-                size={15}
-              />
-              {link.isPasswordProtected
-                ? "Password protected"
-                : "Anyone with the link"}
-            </span>
+
+          <div className={styles.detailList}>
+            <div className={styles.detailRow}>
+              <span className={styles.detailLabel}>Expires</span>
+              <span className={styles.detailValue}>
+                {formatDate(link.expiresAt)}
+              </span>
+            </div>
+            <div className={styles.detailRow}>
+              <span className={styles.detailLabel}>Protection</span>
+              <span className={styles.detailValue}>
+                {link.isPasswordProtected
+                  ? "Password protected"
+                  : "Link access"}
+              </span>
+            </div>
+            <div className={styles.detailRow}>
+              <span className={styles.detailLabel}>Mode</span>
+              <span className={styles.detailValue}>
+                {link.allowDownload ? "Download & preview" : "Preview only"}
+              </span>
+            </div>
           </div>
+
           <Link className="text-link" to="/links" onClick={onClose}>
             Manage or revoke this link
-            <Icon name="arrow" size={16} />
+            <Icon name="arrow" size={14} />
           </Link>
-          <button className="btn btn--full" onClick={onClose}>
+
+          <button className="btn btn--secondary btn--full" onClick={onClose}>
             Done
           </button>
         </div>

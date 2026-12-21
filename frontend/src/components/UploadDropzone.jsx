@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import Icon from "./Icon";
+import styles from "./UploadDropzone.module.css";
 
 const ACCEPTED = ["pdf", "doc", "docx", "txt"];
 
@@ -8,29 +9,34 @@ export default function UploadDropzone({
   onValidationError,
   disabled = false,
   progress,
+  stacked = false,
 }) {
   const input = useRef(null);
   const [dragging, setDragging] = useState(false);
 
   function accept(list) {
     if (disabled) return;
-    if (list?.length > 1)
+    if (list?.length > 1) {
       return onValidationError?.("Please upload one file at a time.");
+    }
     const file = list?.[0];
     if (!file) return;
-    if (!ACCEPTED.includes(file.name.split(".").pop().toLowerCase()))
+    if (!ACCEPTED.includes(file.name.split(".").pop().toLowerCase())) {
       return onValidationError?.("Choose a PDF, DOC, DOCX, or TXT file.");
-    if (file.size > 25 * 1024 * 1024)
+    }
+    if (file.size > 25 * 1024 * 1024) {
       return onValidationError?.("Files must be 25 MB or smaller.");
+    }
     onFileAccepted(file);
   }
 
   return (
     <div
       className={
-        "dropzone" +
-        (dragging ? " dropzone--active" : "") +
-        (disabled ? " dropzone--busy" : "")
+        styles.dropzone +
+        (stacked ? " " + styles.stacked : "") +
+        (dragging ? " " + styles.active : "") +
+        (disabled ? " " + styles.busy : "")
       }
       role="button"
       tabIndex={disabled ? -1 : 0}
@@ -50,8 +56,9 @@ export default function UploadDropzone({
         if (!disabled) setDragging(true);
       }}
       onDragLeave={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget))
+        if (!event.currentTarget.contains(event.relatedTarget)) {
           setDragging(false);
+        }
       }}
       onDrop={(event) => {
         event.preventDefault();
@@ -70,37 +77,40 @@ export default function UploadDropzone({
           event.target.value = "";
         }}
       />
-      <span className="dropzone-icon">
-        <Icon name="upload" size={25} />
+      <span className={styles.iconBox}>
+        <Icon name="upload" size={16} />
       </span>
-      <div>
+      <div className={styles.copy}>
         <h3>
           {progress
             ? progress.percent === 100
-              ? "Encrypting & saving your file…"
-              : "Uploading your file…"
-            : "Drop your file here, or browse"}
+              ? "Encrypting and saving file…"
+              : "Uploading file…"
+            : "Drop a file here, or browse"}
         </h3>
         <p>
           {progress
-            ? progress.name
-            : "PDF, DOC, DOCX, or TXT · Up to 25 MB per file"}
+            ? `${progress.name} · ${progress.percent}%`
+            : "PDF, DOC, DOCX, TXT · 25 MB max"}
         </p>
       </div>
-      <span className="dropzone-badge">
-        <Icon name="shield" size={16} />
-        Private by default
+      <span className={styles.meta}>
+        <span className="status-dot status-dot--positive" aria-hidden="true" />
+        Encrypted on upload
       </span>
       {progress && (
         <div
-          className="upload-progress"
+          className={styles.progressTrack}
           role="progressbar"
           aria-label="Upload progress"
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={progress.percent}
         >
-          <span style={{ width: progress.percent + "%" }} />
+          <span
+            className={styles.progressBar}
+            style={{ transform: `scaleX(${progress.percent / 100})` }}
+          />
         </div>
       )}
     </div>

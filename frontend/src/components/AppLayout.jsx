@@ -14,19 +14,16 @@ import { useToast } from "./toast";
 import Icon from "./Icon";
 import { ErrorState, Loading } from "./State";
 import VaultDialogs from "./VaultDialogs";
+import styles from "./AppLayout.module.css";
 
-export function Brand({ light = false }) {
+export function Brand() {
   return (
-    <Link
-      to="/"
-      className={"brand" + (light ? " brand--light" : "")}
-      aria-label="ZeroTrust home"
-    >
+    <Link to="/" className="brand" aria-label="ZeroTrust home">
       <span className="brand-mark">
-        <Icon name="shield" size={25} />
+        <Icon name="shield" size={15} strokeWidth={1.6} />
       </span>
-      <span>
-        ZeroTrust<span className="brand-sub">SECURE FILE WORKSPACE</span>
+      <span className="brand-text">
+        ZeroTrust <span className="brand-sub">Vault</span>
       </span>
     </Link>
   );
@@ -44,11 +41,16 @@ function Shell() {
   const [leaving, setLeaving] = useState(false);
   const [token, setToken] = useState("");
   const mainRef = useRef(null);
+
   const route = location.pathname.split("/")[1];
   const title =
     { dashboard: "Overview", files: "My files", links: "Shared links" }[
       route
     ] || "Workspace";
+
+  const activeLinkCount = links.filter(
+    (link) => !link.isRevoked && new Date(link.expiresAt) > new Date()
+  ).length;
 
   useEffect(() => {
     document.title = title + " · ZeroTrust";
@@ -70,135 +72,148 @@ function Shell() {
   function openLink(event) {
     event.preventDefault();
     const value = token.trim().split("/share/").pop().split(/[?#]/)[0];
-    if (!/^[A-Za-z0-9_-]{32}$/.test(value))
+    if (!/^[A-Za-z0-9_-]{32}$/.test(value)) {
       return notify("Paste a valid share link or token.", {
         variant: "danger",
       });
+    }
     navigate("/share/" + value);
     setToken("");
   }
 
+  const navClass = ({ isActive }) =>
+    styles.navLink + (isActive ? " " + styles.navLinkActive : "");
+
   return (
-    <div className="app-shell">
+    <div className={styles.shell}>
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
       {mobileOpen && (
         <button
-          className="sidebar-backdrop"
+          className={styles.backdrop}
           onClick={() => setMobileOpen(false)}
           aria-label="Close navigation"
         />
       )}
-      <aside className={"sidebar" + (mobileOpen ? " is-open" : "")}>
-        <Brand light />
-        <div className="workspace-label">YOUR WORKSPACE</div>
-        <nav className="side-nav" aria-label="Main navigation">
-          <NavLink to="/dashboard">
-            <Icon name="grid" />
+      <aside
+        className={
+          styles.sidebar + (mobileOpen ? " " + styles.sidebarOpen : "")
+        }
+      >
+        <div className={styles.brandRow}>
+          <Brand />
+        </div>
+        <div className={styles.sectionLabel}>Workspace</div>
+        <nav className={styles.nav} aria-label="Main navigation">
+          <NavLink to="/dashboard" className={navClass}>
+            <Icon name="grid" size={16} />
             <span>Dashboard</span>
           </NavLink>
-          <NavLink to="/files">
-            <Icon name="folder" />
+          <NavLink to="/files" className={navClass}>
+            <Icon name="folder" size={16} />
             <span>My files</span>
-            <span className="nav-count">{files.length}</span>
+            <span className={styles.navCount}>{files.length}</span>
           </NavLink>
-          <NavLink to="/links">
-            <Icon name="link" />
+          <NavLink to="/links" className={navClass}>
+            <Icon name="link" size={16} />
             <span>Shared links</span>
-            <span className="nav-count">
-              {
-                links.filter(
-                  (link) =>
-                    !link.isRevoked && new Date(link.expiresAt) > new Date()
-                ).length
-              }
-            </span>
+            <span className={styles.navCount}>{activeLinkCount}</span>
           </NavLink>
         </nav>
-        <div className="sidebar-bottom">
-          <div className="sidebar-note">
-            <Icon name="shield" size={25} />
-            <h3>Private by design.</h3>
-            <p>Your files are encrypted at rest. You decide who gets access.</p>
-            <span>
-              AES-256-GCM <Icon name="check" size={13} />
+
+        <div className={styles.sidebarBottom}>
+          <div className={styles.cipherRow}>
+            <span className={styles.cipherTag}>
+              <span
+                className="status-dot status-dot--positive"
+                aria-hidden="true"
+              />
+              AES-256-GCM
             </span>
+            <span className={styles.cipherState}>At rest</span>
           </div>
           <button
-            className="account-row"
+            className={styles.accountRow}
             onClick={handleLogout}
             disabled={leaving}
             aria-label="Sign out"
           >
-            <span className="avatar">
+            <span className={styles.avatar}>
               {(user.name || user.email)[0].toUpperCase()}
             </span>
-            <span className="account-text">
+            <span className={styles.accountText}>
               <strong>{user.name || user.email.split("@")[0]}</strong>
               <small>{user.email}</small>
             </span>
-            <Icon name="logout" size={18} />
+            <Icon name="logout" size={15} />
           </button>
         </div>
       </aside>
-      <div className="workspace">
-        <header className="workspace-header">
-          <div className="breadcrumb">
+
+      <div className={styles.workspace}>
+        <header className={styles.header}>
+          <div className={styles.breadcrumb}>
             <button
-              className="icon-btn mobile-toggle"
+              className={"icon-btn " + styles.mobileToggle}
               onClick={() => setMobileOpen(!mobileOpen)}
               aria-label="Toggle navigation"
               aria-expanded={mobileOpen}
             >
-              <Icon name="menu" />
+              <Icon name="menu" size={18} />
             </button>
             <span>Workspace</span>
             <Icon name="chevron" size={14} />
             <strong>{title}</strong>
           </div>
-          <div className="header-actions">
-            <span className="secure-status">
-              <span />
-              Private workspace
+          <div className={styles.headerActions}>
+            <span className={styles.statusText}>
+              <span
+                className="status-dot status-dot--positive"
+                aria-hidden="true"
+              />
+              Encrypted session
             </span>
             <button
               className="btn btn--primary btn--small"
               onClick={() => setUploadOpen(true)}
             >
-              <Icon name="plus" size={16} />
+              <Icon name="plus" size={15} />
               Upload file
             </button>
           </div>
         </header>
+
         <main
           id="main-content"
           ref={mainRef}
           tabIndex={-1}
-          className="main-content"
+          className={styles.main}
         >
           <div className="page-transition" key={location.pathname}>
             <Outlet />
           </div>
         </main>
-        <footer className="workspace-footer">
+
+        <footer className={styles.footer}>
           <span>
-            ZeroTrust Vault <span className="footer-dot">·</span> Your files.
-            Your control.
+            ZeroTrust Vault <span className={styles.footerDot}>·</span>{" "}
+            Encrypted at rest, revocable anytime
           </span>
-          <form className="open-link" onSubmit={openLink}>
+          <form className={styles.openLinkForm} onSubmit={openLink}>
             <input
               value={token}
               onChange={(e) => setToken(e.target.value)}
               aria-label="Open a share link"
-              placeholder="Have a share link? Paste it here"
+              placeholder="Paste share link or token"
             />
-            <button aria-label="Open share link">
-              <Icon name="arrow" size={16} />
+            <button type="submit" aria-label="Open share link">
+              <Icon name="arrow" size={15} />
             </button>
           </form>
         </footer>
       </div>
+
       <VaultDialogs />
     </div>
   );
@@ -207,15 +222,21 @@ function Shell() {
 export default function AppLayout() {
   const { user, loading, error, check, signedOut } = useAuth();
   const location = useLocation();
+
   if (loading) return <Loading full />;
-  if (error)
+  if (error) {
     return (
-      <div className="public-page">
-        <Brand />
-        <ErrorState message={error} onRetry={check} />
+      <div className="public-shell">
+        <header className="public-shell-header">
+          <Brand />
+        </header>
+        <div className="public-shell-center">
+          <ErrorState message={error} onRetry={check} />
+        </div>
       </div>
     );
-  if (!user)
+  }
+  if (!user) {
     return (
       <Navigate
         to="/login"
@@ -223,6 +244,7 @@ export default function AppLayout() {
         replace
       />
     );
+  }
   return (
     <VaultProvider key={user.id}>
       <Shell />

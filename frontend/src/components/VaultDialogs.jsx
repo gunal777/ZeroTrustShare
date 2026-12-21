@@ -70,6 +70,7 @@ export default function VaultDialogs() {
           busy={Boolean(progress)}
         >
           <UploadDropzone
+            stacked
             onFileAccepted={upload}
             onValidationError={(message) =>
               notify(message, { variant: "danger" })
@@ -90,7 +91,7 @@ export default function VaultDialogs() {
           busy={deleting}
         >
           <div className="dialog-notice">
-            <Icon name="alert" />
+            <Icon name="alert" size={16} />
             <p>
               This permanently removes the file and all its share links. This
               cannot be undone.
@@ -98,7 +99,7 @@ export default function VaultDialogs() {
           </div>
           <div className="dialog-actions">
             <button
-              className="btn"
+              className="btn btn--secondary"
               onClick={() => setDeleteTarget(null)}
               disabled={deleting}
             >

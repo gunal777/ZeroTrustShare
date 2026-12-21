@@ -1,0 +1,139 @@
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 92px 148px 108px 104px;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 52px;
+  padding: 10px var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+  transition: background-color var(--duration-fast) var(--ease);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.row:hover {
+  background: var(--surface);
+}
+
+.rowCompact {
+  grid-template-columns: minmax(0, 1fr) 82px 98px;
+}
+
+.nameCell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.nameText {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nameText strong {
+  display: block;
+  font-size: var(--text-base);
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobileMeta {
+  display: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+}
+
+.monoCell {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.sizeCell {
+  text-align: right;
+}
+
+.statusCell {
+  display: flex;
+  align-items: center;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.actions :global(.icon-btn) {
+  width: 30px;
+  height: 30px;
+  color: var(--ink-muted);
+}
+
+.row:hover .actions :global(.icon-btn) {
+  color: var(--ink-secondary);
+}
+
+.row:hover .actions :global(.icon-btn:hover:not(:disabled)) {
+  color: var(--ink);
+}
+
+.row:hover .actions :global(.icon-btn--danger:hover:not(:disabled)) {
+  color: var(--danger);
+}
+
+@media (max-width: 960px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) 84px 132px 104px;
+  }
+
+  .statusCell {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .row,
+  .rowCompact {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 12px var(--space-3);
+    gap: var(--space-2);
+  }
+
+  .sizeCell,
+  .dateCell,
+  .statusCell {
+    display: none;
+  }
+
+  .mobileMeta {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .actions {
+    gap: 0;
+  }
+
+  .actions :global(.icon-btn) {
+    width: 32px;
+    height: 32px;
+  }
+}

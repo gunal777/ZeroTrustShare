@@ -16,7 +16,7 @@ export function Empty({ icon = "folder", title, message, action }) {
   return (
     <div className="empty-state">
       <span className="empty-icon">
-        <Icon name={icon} size={28} />
+        <Icon name={icon} size={18} />
       </span>
       <h3>{title}</h3>
       <p>{message}</p>
@@ -28,7 +28,7 @@ export function Empty({ icon = "folder", title, message, action }) {
 export function ErrorState({ message, onRetry }) {
   return (
     <div className="error-banner" role="alert">
-      <Icon name="alert" />
+      <Icon name="alert" size={16} />
       <span>{message}</span>
       <button className="btn btn--small" onClick={onRetry}>
         Try again

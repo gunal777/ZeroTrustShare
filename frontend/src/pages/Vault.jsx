@@ -6,6 +6,7 @@ import { Empty, ErrorState, Loading } from "../components/State";
 import UploadDropzone from "../components/UploadDropzone";
 import { useToast } from "../components/toast";
 import { uploadFile } from "../api/client";
+import styles from "./Vault.module.css";
 
 export default function Vault() {
   const { files, setFiles, loading, error, refresh } = useVault();
@@ -52,69 +53,95 @@ export default function Vault() {
 
   return (
     <>
-      <div className="page-heading">
+      <div className="page-header">
         <div>
-          <span className="eyebrow">A HOME FOR YOUR IMPORTANT FILES</span>
-          <h1>
-            My files<span className="heading-period">.</span>
-          </h1>
-          <p>Keep them close. Share them thoughtfully.</p>
+          <h1>My files</h1>
+          <p>Encrypted documents stored privately in your vault.</p>
         </div>
-        <span className="badge badge--success">
-          <Icon name="lock" size={13} />
-          Encrypted at rest
-        </span>
+        <div className="page-header-meta">
+          <span className="badge badge--neutral">
+            <span
+              className="status-dot status-dot--positive"
+              aria-hidden="true"
+            />
+            {filtered.length} {filtered.length === 1 ? "file" : "files"}
+          </span>
+        </div>
       </div>
-      <UploadDropzone
-        onFileAccepted={upload}
-        onValidationError={(message) => notify(message, { variant: "danger" })}
-        disabled={Boolean(progress)}
-        progress={progress}
-      />
+
+      <div className={styles.dropzoneWrap}>
+        <UploadDropzone
+          onFileAccepted={upload}
+          onValidationError={(message) => notify(message, { variant: "danger" })}
+          disabled={Boolean(progress)}
+          progress={progress}
+        />
+      </div>
+
       {error && <ErrorState message={error} onRetry={refresh} />}
-      <section className="panel files-panel">
-        <div className="file-toolbar">
-          <div className="search-input">
-            <Icon name="search" size={18} />
+
+      <section className={styles.registry} aria-label="Vault file registry">
+        <div className={styles.toolbar}>
+          <div className={styles.searchWrap}>
+            <Icon name="search" size={15} />
             <input
               type="search"
-              placeholder="Search your files…"
+              placeholder="Search files"
               aria-label="Search files"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
           </div>
-          <div className="toolbar-filters">
-            <select
-              className="text-input"
-              aria-label="File type"
-              value={type}
-              onChange={(event) => setType(event.target.value)}
-            >
-              <option value="all">All file types</option>
-              <option value="pdf">PDF</option>
-              <option value="doc">DOC</option>
-              <option value="docx">DOCX</option>
-              <option value="txt">TXT</option>
-            </select>
-            <select
-              className="text-input"
-              aria-label="Sort files"
-              value={sort}
-              onChange={(event) => setSort(event.target.value)}
-            >
-              <option value="newest">Newest first</option>
-              <option value="name">Name A–Z</option>
-              <option value="size">Largest first</option>
-            </select>
+          <div className={styles.filters}>
+            <span className={styles.selectWrap}>
+              <select
+                className={styles.select}
+                aria-label="File type"
+                value={type}
+                onChange={(event) => setType(event.target.value)}
+              >
+                <option value="all">All types</option>
+                <option value="pdf">PDF</option>
+                <option value="doc">DOC</option>
+                <option value="docx">DOCX</option>
+                <option value="txt">TXT</option>
+              </select>
+              <Icon
+                name="chevron"
+                size={13}
+                strokeWidth={1.75}
+                className={styles.selectChevron}
+              />
+            </span>
+            <span className={styles.selectWrap}>
+              <select
+                className={styles.select}
+                aria-label="Sort files"
+                value={sort}
+                onChange={(event) => setSort(event.target.value)}
+              >
+                <option value="newest">Newest first</option>
+                <option value="name">Name A–Z</option>
+                <option value="size">Largest first</option>
+              </select>
+              <Icon
+                name="chevron"
+                size={13}
+                strokeWidth={1.75}
+                className={styles.selectChevron}
+              />
+            </span>
           </div>
         </div>
-        <div className="list-caption">
-          <span>FILE NAME</span>
-          <span>
-            {filtered.length} {filtered.length === 1 ? "FILE" : "FILES"}
-          </span>
+
+        <div className={styles.tableHeader} aria-hidden="true">
+          <span>File name</span>
+          <span className={styles.sizeCol + " " + styles.alignRight}>Size</span>
+          <span className={styles.dateCol}>Uploaded</span>
+          <span className={styles.statusCol}>Status</span>
+          <span className={styles.alignRight}>Actions</span>
         </div>
+
         {loading ? (
           <Loading />
         ) : filtered.length ? (
@@ -132,14 +159,15 @@ export default function Vault() {
             message={
               files.length
                 ? "Try a different name or file type."
-                : "Drag a document into the upload area above to get started."
+                : "Drop a document into the upload area above to get started."
             }
           />
         )}
       </section>
-      <p className="section-footnote">
+
+      <p className={styles.footnote}>
         <Icon name="lock" size={14} />
-        Only you can see these files unless you create a share link.
+        Only you can access these files unless you create a share link.
       </p>
     </>
   );

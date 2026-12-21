@@ -1,0 +1,189 @@
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+}
+
+.segmented button {
+  min-height: 30px;
+  padding: 0 var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  transition:
+    background-color var(--duration-fast) var(--ease),
+    color var(--duration-fast) var(--ease),
+    border-color var(--duration-fast) var(--ease);
+}
+
+.segmented button:hover:not(.active) {
+  color: var(--ink);
+}
+
+.active {
+  background: var(--surface-subtle) !important;
+  border-color: var(--border-strong) !important;
+  color: var(--ink) !important;
+}
+
+.toggleField {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+  cursor: pointer;
+}
+
+.toggleCopy {
+  flex: 1;
+  min-width: 0;
+}
+
+.toggleCopy strong {
+  display: block;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.toggleCopy small {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--text-xs);
+  color: var(--ink-muted);
+}
+
+.toggleField input {
+  position: absolute;
+  right: 14px;
+  width: 34px;
+  height: 18px;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.toggleTrack {
+  position: relative;
+  display: block;
+  width: 34px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-subtle);
+  flex-shrink: 0;
+  transition:
+    background-color var(--duration-fast) var(--ease),
+    border-color var(--duration-fast) var(--ease);
+}
+
+.toggleTrack::after {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ink-secondary);
+  transition:
+    transform var(--duration-fast) var(--ease),
+    background-color var(--duration-fast) var(--ease);
+}
+
+.toggleField input:checked + .toggleTrack {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.toggleField input:checked + .toggleTrack::after {
+  transform: translateX(16px);
+  background: #ffffff;
+}
+
+.toggleField input:focus-visible + .toggleTrack {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.toggleField input:disabled + .toggleTrack {
+  opacity: 0.4;
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.resultHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 10px 12px;
+  border: 1px solid var(--positive-border);
+  border-radius: var(--radius-md);
+  background: var(--positive-bg);
+  color: var(--positive);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.resultSummary {
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  color: var(--ink-secondary);
+}
+
+.resultSummary strong {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.copyRow {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.copyRow input {
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.detailList {
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.detailRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 10px 0;
+  font-size: var(--text-xs);
+}
+
+.detailRow + .detailRow {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.detailLabel {
+  color: var(--ink-muted);
+}
+
+.detailValue {
+  font-family: var(--font-mono);
+  color: var(--ink);
+}

@@ -5,6 +5,7 @@ import { useAuth } from "../context/auth";
 import { Brand } from "../components/AppLayout";
 import Icon from "../components/Icon";
 import { Loading } from "../components/State";
+import styles from "./Auth.module.css";
 
 const OTP_TTL_SECONDS = 5 * 60;
 const RESEND_COOLDOWN_SECONDS = 60;
@@ -104,69 +105,118 @@ export default function VerifyEmail() {
   }
 
   return (
-    <div className="auth-page">
-      <section className="auth-story">
-        <Brand light />
-        <div className="auth-story-content">
-          <span className="eyebrow eyebrow--mint">
-            <span className="status-dot" />
-            VERIFY YOUR IDENTITY
-          </span>
-          <h1>
-            One quick check.
-            <br />
-            <span>Then your vault is yours.</span>
-          </h1>
-          <p>
-            We sent a 6-digit verification code to confirm you own this email
-            address before creating your account and unlocking uploads.
+    <div className={styles.page}>
+      <section className={styles.story}>
+        <div className={styles.storyGrid} aria-hidden="true" />
+        <Brand />
+        <div className={styles.storyBody}>
+          <h1 className={styles.storyHeading}>Confirm your email address.</h1>
+          <p className={styles.storyLead}>
+            A single-use 6-digit code verifies ownership before your vault is
+            created and file uploads are enabled.
           </p>
+
+          <div className={styles.specimen} aria-hidden="true">
+            <div className={styles.specimenHeader}>
+              <div className={styles.specimenTitle}>
+                <Icon name="shield" size={14} />
+                <span>verification-record</span>
+              </div>
+              <span
+                className={
+                  "badge " + (expiresIn > 0 ? "badge--active" : "badge--expired")
+                }
+              >
+                <span
+                  className={
+                    "status-dot " +
+                    (expiresIn > 0
+                      ? "status-dot--positive"
+                      : "status-dot--expired")
+                  }
+                />
+                {expiresIn > 0 ? "Pending" : "Expired"}
+              </span>
+            </div>
+            <div className={styles.specimenRows}>
+              <div className={styles.specimenRow}>
+                <span className={styles.specimenKey}>Recipient</span>
+                <span className={styles.specimenVal}>
+                  {email || "Not specified"}
+                </span>
+              </div>
+              <div className={styles.specimenRow}>
+                <span className={styles.specimenKey}>Code length</span>
+                <span className={styles.specimenVal}>6 digits</span>
+              </div>
+              <div className={styles.specimenRow}>
+                <span className={styles.specimenKey}>Time remaining</span>
+                <span className={styles.specimenVal}>
+                  {expiresIn > 0 ? formatTimer(expiresIn) : "0:00"}
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
-        <p className="auth-story-footer">Your files. Your control. Always.</p>
+
+        <div className={styles.storyMeta}>
+          <div className={styles.storyMetaItem}>
+            <strong>5 min TTL</strong>
+            <span>Single-use OTP</span>
+          </div>
+          <div className={styles.storyMetaItem}>
+            <strong>Verified only</strong>
+            <span>Guards uploads & links</span>
+          </div>
+          <div className={styles.storyMetaItem}>
+            <strong>60s resend</strong>
+            <span>Rate-limited delivery</span>
+          </div>
+        </div>
       </section>
 
-      <section className="auth-panel">
-        <div className="auth-mobile-brand">
-          <Brand />
-        </div>
-
-        <div className="auth-switch">
-          <button
-            type="button"
-            className="btn btn--ghost"
-            onClick={() =>
-              navigate("/signup", {
-                state: { email, name: location.state?.name || "" },
-              })
-            }
-          >
-            Edit email
-          </button>
-          <span style={{ opacity: 0.4, margin: "0 6px" }}>|</span>
-          <button
-            type="button"
-            className="btn btn--ghost"
-            onClick={() => navigate("/login")}
-          >
-            Back to sign in
-          </button>
-        </div>
-
-        <div className="auth-form-wrap page-transition">
-          <div className="auth-heading-icon">
-            <Icon name="shield" size={25} />
+      <section className={styles.panel}>
+        <div className={styles.panelTop}>
+          <div className={styles.mobileBrand}>
+            <Brand />
           </div>
-          <span className="eyebrow">EMAIL VERIFICATION</span>
-          <h2>Check your inbox.</h2>
-          <p>
+          <div className={styles.switchText}>
+            <button
+              type="button"
+              className="btn btn--ghost"
+              onClick={() =>
+                navigate("/signup", {
+                  state: { email, name: location.state?.name || "" },
+                })
+              }
+            >
+              Edit email
+            </button>
+            <span className={styles.switchDivider} aria-hidden="true">
+              |
+            </span>
+            <button
+              type="button"
+              className="btn btn--ghost"
+              onClick={() => navigate("/login")}
+            >
+              Back to sign in
+            </button>
+          </div>
+        </div>
+
+        <div className={styles.formWrap + " page-transition"}>
+          <h2>Check your inbox</h2>
+          <p className={styles.formSubtitle}>
             Enter the 6-digit code sent to{" "}
             <strong>{email || "your email"}</strong>.{" "}
             {expiresIn > 0 ? (
               <>
-                Expires in <strong>{formatTimer(expiresIn)}</strong>.
+                Expires in{" "}
+                <strong className="mono">{formatTimer(expiresIn)}</strong>.
               </>
             ) : (
-              <strong>This code has expired. Request a new one below.</strong>
+              <strong>Code expired. Request a new one below.</strong>
             )}
           </p>
 
@@ -188,7 +238,7 @@ export default function VerifyEmail() {
             <label className="field">
               <span>6-digit verification code</span>
               <input
-                className="text-input"
+                className={"text-input " + styles.otpInput}
                 type="text"
                 inputMode="numeric"
                 autoComplete="one-time-code"
@@ -197,40 +247,22 @@ export default function VerifyEmail() {
                 onChange={(e) =>
                   setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))
                 }
-                placeholder="123456"
-                style={{
-                  letterSpacing: "0.35em",
-                  fontSize: "1.25rem",
-                  textAlign: "center",
-                  fontWeight: 600,
-                }}
+                placeholder="000000"
                 required
               />
             </label>
 
             {error && (
               <div className="field-error" role="alert">
-                <Icon name="alert" size={17} />
-                {error}
+                <Icon name="alert" size={16} />
+                <span>{error}</span>
               </div>
             )}
 
             {notice && (
-              <div
-                role="status"
-                style={{
-                  padding: "10px 12px",
-                  borderRadius: "8px",
-                  background: "rgba(16, 185, 129, 0.12)",
-                  color: "#065f46",
-                  fontSize: "0.9rem",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "8px",
-                }}
-              >
+              <div className="field-notice" role="status">
                 <Icon name="check" size={16} />
-                {notice}
+                <span>{notice}</span>
               </div>
             )}
 
@@ -246,7 +278,7 @@ export default function VerifyEmail() {
               ) : (
                 <>
                   Verify email
-                  <Icon name="arrow" size={18} />
+                  <Icon name="arrow" size={15} />
                 </>
               )}
             </button>
@@ -264,6 +296,11 @@ export default function VerifyEmail() {
                   : "Resend verification code"}
             </button>
           </form>
+        </div>
+
+        <div className={styles.panelFooter}>
+          <span>ZeroTrust Vault</span>
+          <span>Email verification</span>
         </div>
       </section>
     </div>

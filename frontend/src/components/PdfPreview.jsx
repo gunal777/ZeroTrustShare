@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { getDocument, GlobalWorkerOptions } from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import Icon from "./Icon";
+import styles from "./PdfPreview.module.css";
+
 GlobalWorkerOptions.workerSrc = workerUrl;
 
 export default function PdfPreview({ blob }) {
@@ -13,6 +15,7 @@ export default function PdfPreview({ blob }) {
   const [rendered, setRendered] = useState(0);
   const [error, setError] = useState("");
   const [text, setText] = useState("");
+
   useEffect(() => {
     let active = true;
     let task;
@@ -35,25 +38,28 @@ export default function PdfPreview({ blob }) {
         }
       })
       .catch((err) => {
-        if (active)
+        if (active) {
           setError(
             err.name === "PasswordException"
               ? "This PDF has its own password. Ask the sender for an unlocked copy."
               : "This PDF could not be rendered. Ask the sender for a new copy."
           );
+        }
       });
     return () => {
       active = false;
       task?.destroy().catch(() => {});
     };
   }, [blob]);
+
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) =>
-      setWidth(Math.max(100, Math.floor(entry.contentRect.width - 32)))
+      setWidth(Math.max(100, Math.floor(entry.contentRect.width - 48)))
     );
     observer.observe(host.current);
     return () => observer.disconnect();
   }, []);
+
   useEffect(() => {
     if (!pdf || !width) return;
     let active = true;
@@ -85,31 +91,36 @@ export default function PdfPreview({ blob }) {
         }
       })
       .catch((err) => {
-        if (active && err.name !== "RenderingCancelledException")
+        if (active && err.name !== "RenderingCancelledException") {
           setError(
             "This page could not be rendered. Ask the sender for a new copy."
           );
+        }
       });
     return () => {
       active = false;
       render?.cancel();
     };
   }, [pdf, page, width]);
+
   return (
-    <div className="pdf-preview" ref={host}>
+    <div className={styles.viewer} ref={host}>
       {error ? (
-        <p className="field-error" role="alert">
-          {error}
-        </p>
+        <div className={styles.errorWrap}>
+          <p className="field-error" role="alert">
+            <Icon name="alert" size={16} />
+            <span>{error}</span>
+          </p>
+        </div>
       ) : (
         <>
           {(!pdf || rendered !== page) && (
-            <div className="pdf-loading" role="status">
-              <span className="spinner" />
+            <div className={styles.loading} role="status">
+              <span className="spinner spinner--small" />
               Rendering PDF…
             </div>
           )}
-          <div className="pdf-canvas-wrap">
+          <div className={styles.canvasWrap}>
             <canvas
               ref={canvas}
               role="img"
@@ -119,14 +130,14 @@ export default function PdfPreview({ blob }) {
             <p className="sr-only">{text}</p>
           </div>
           {pdf && (
-            <div className="pdf-controls">
+            <div className={styles.controls}>
               <button
                 className="icon-btn"
                 disabled={page <= 1}
                 onClick={() => setPage((value) => value - 1)}
                 aria-label="Previous PDF page"
               >
-                <Icon name="chevron" className="rotate-180" />
+                <Icon name="chevron" size={16} className="rotate-180" />
               </button>
               <span>
                 Page {page} of {pdf.numPages}
@@ -137,7 +148,7 @@ export default function PdfPreview({ blob }) {
                 onClick={() => setPage((value) => value + 1)}
                 aria-label="Next PDF page"
               >
-                <Icon name="chevron" />
+                <Icon name="chevron" size={16} />
               </button>
             </div>
           )}

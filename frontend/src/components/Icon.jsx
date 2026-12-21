@@ -25,7 +25,12 @@ const paths = {
   alert: "M12 3 2 21h20L12 3Z M12 9v5 M12 17h.01",
 };
 
-export default function Icon({ name, size = 20, className = "" }) {
+export default function Icon({
+  name,
+  size = 16,
+  strokeWidth = 1.5,
+  className = "",
+}) {
   return (
     <svg
       className={className}
@@ -34,7 +39,7 @@ export default function Icon({ name, size = 20, className = "" }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.7"
+      strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

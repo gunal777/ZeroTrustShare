@@ -1,95 +1,105 @@
 :root {
-  --bg: #f6f8f9;
-  --surface: #fff;
-  --ink: #192e35;
-  --muted: #748187;
-  --border: #e6ebed;
-  --primary: #22765f;
-  --primary-hover: #195e4c;
-  --mint: #b7f3d5;
-  --navy: #132e34;
-  --danger: #b94d4c;
-  --font: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
-  color-scheme: light;
-  font-family: var(--font);
+  /* Dark monochromatic surface ramp (Next.js / Resend aesthetic) */
+  --bg: #050505;
+  --bg-secondary: #0a0a0a;
+  --surface: #101010;
+  --surface-subtle: #151515;
+  --surface-hover: #1b1b1b;
+
+  /* Text roles */
+  --ink: #ededed;
+  --ink-secondary: #a1a1a1;
+  --ink-muted: #808080; /* >= 4.6:1 on #151515, #101010, #0A0A0A, #050505 */
+  --ink-faint: #707070; /* decorative separators, disabled icons only */
+
+  /* Borders */
+  --border: #222222;
+  --border-subtle: #181818;
+  --border-strong: #2e2e2e;
+
+  /* Single restrained accent */
+  --accent: #315eed;
+  --accent-hover: #426ef2;
+  --accent-subtle: rgba(49, 94, 237, 0.12);
+  --accent-border: rgba(49, 94, 237, 0.42);
+
+  /* Toned dark semantic colors (meaning only) */
+  --positive: #3ecf8e;
+  --positive-bg: rgba(62, 207, 142, 0.08);
+  --positive-border: rgba(62, 207, 142, 0.24);
+
+  --warning: #e5a93d;
+  --warning-bg: rgba(229, 169, 61, 0.09);
+  --warning-border: rgba(229, 169, 61, 0.26);
+
+  --danger: #e5484d;
+  --danger-hover: #f2555a;
+  --danger-bg: rgba(229, 72, 77, 0.1);
+  --danger-border: rgba(229, 72, 77, 0.28);
+
+  /* Monochromatic storage bar series (one accent leads) */
+  --series-pdf: #315eed;
+  --series-docx: #a1a1a1;
+  --series-doc: #666666;
+  --series-txt: #3a3a3a;
+
+  /* Typography */
+  --font-sans: "Geist", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas,
+    monospace;
+
+  /* Type scale */
+  --text-xs: 0.75rem; /* 12px */
+  --text-sm: 0.8125rem; /* 13px */
+  --text-base: 0.875rem; /* 14px */
+  --text-md: 0.9375rem; /* 15px */
+  --text-lg: 1.0625rem; /* 17px */
+  --text-xl: 1.25rem; /* 20px */
+  --text-2xl: 1.75rem; /* 28px */
+  --text-3xl: 2.125rem; /* 34px */
+  --text-display: clamp(2rem, 3.4vw, 2.75rem);
+
+  /* 4px spacing scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* Layout metrics */
+  --sidebar-width: 240px;
+  --header-height: 56px;
+  --content-max: 1440px;
+
+  /* Restrained radii */
+  --radius-sm: 5px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+
+  /* Minimal depth — borders carry structure, shadows only on floating overlays */
+  --shadow-overlay: 0 24px 64px rgba(0, 0, 0, 0.75);
+  --shadow-toast: 0 12px 32px rgba(0, 0, 0, 0.65);
+
+  /* Single motion curve */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 140ms;
+  --duration-base: 200ms;
+  --duration-enter: 340ms;
+
+  color-scheme: dark;
+  font-family: var(--font-sans);
+  font-size: 16px;
   color: var(--ink);
   background: var(--bg);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-}
-* {
-  box-sizing: border-box;
-}
-body {
-  margin: 0;
-}
-html,
-body,
-#root {
-  min-height: 100%;
-}
-button,
-input,
-select {
-  font: inherit;
-}
-button,
-a,
-input,
-select {
-  -webkit-tap-highlight-color: transparent;
-}
-button,
-a {
-  touch-action: manipulation;
-}
-button {
-  cursor: pointer;
-}
-button:disabled {
-  cursor: not-allowed;
-}
-a {
-  color: inherit;
-  text-decoration: none;
-}
-h1,
-h2,
-h3,
-p {
-  margin: 0;
-}
-h1,
-h2,
-h3 {
-  font-weight: 600;
-}
-svg {
-  flex-shrink: 0;
-}
-input,
-select {
-  min-width: 0;
-}
-::selection {
-  background: #c5eedc;
-  color: #173c32;
-}
-:focus-visible {
-  outline: 3px solid #4da888;
-  outline-offset: 4px;
-}
-button:disabled {
-  opacity: 0.55;
-}
-fieldset {
-  padding: 0;
-  margin: 0;
-  border: 0;
-  min-width: 0;
-}
-legend {
-  padding: 0;
-  margin-bottom: 10px;
+  -moz-osx-font-smoothing: grayscale;
 }

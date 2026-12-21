@@ -7,6 +7,7 @@ import { useToast } from "../components/toast";
 import { Empty, ErrorState, Loading } from "../components/State";
 import Modal from "../components/Modal";
 import Icon from "../components/Icon";
+import styles from "./Links.module.css";
 
 const statusOf = (link) =>
   link.isRevoked
@@ -14,6 +15,12 @@ const statusOf = (link) =>
     : new Date(link.expiresAt) <= new Date()
       ? "expired"
       : "active";
+
+const STATUS_DOT = {
+  active: "status-dot--positive",
+  expired: "status-dot--warning",
+  revoked: "status-dot--danger",
+};
 
 export default function Links() {
   const { links, setLinks, loading, error, refresh } = useVault();
@@ -28,6 +35,13 @@ export default function Links() {
     const timer = setInterval(() => setTick((tick) => tick + 1), 30000);
     return () => clearInterval(timer);
   }, []);
+
+  const counts = {
+    all: links.length,
+    active: links.filter((link) => statusOf(link) === "active").length,
+    expired: links.filter((link) => statusOf(link) === "expired").length,
+    revoked: links.filter((link) => statusOf(link) === "revoked").length,
+  };
 
   const filtered = links.filter(
     (link) =>
@@ -74,93 +88,122 @@ export default function Links() {
 
   return (
     <>
-      <div className="page-heading">
+      <div className="page-header">
         <div>
-          <span className="eyebrow">SHARING, WITH BOUNDARIES</span>
-          <h1>
-            Shared links<span className="heading-period">.</span>
-          </h1>
-          <p>Know what’s shared. Decide when access ends.</p>
+          <h1>Shared links</h1>
+          <p>
+            Every active, expired, and revoked link. Revoke anytime to stop new
+            access immediately.
+          </p>
         </div>
-        <Link className="btn btn--primary" to="/files">
-          <Icon name="plus" size={17} />
-          Share a file
-        </Link>
+        <div className="page-header-meta">
+          <Link className="btn btn--primary" to="/files">
+            <Icon name="plus" size={15} />
+            Share a file
+          </Link>
+        </div>
       </div>
-      <div className="info-strip">
-        <Icon name="shield" />
-        <p>
-          You're in control. Revoke a link anytime to prevent new access to the
-          file.
-        </p>
-      </div>
+
       {error && <ErrorState message={error} onRetry={refresh} />}
-      <section className="panel">
-        <div className="file-toolbar">
-          <div className="filter-tabs" aria-label="Filter links">
-            {["all", "active", "expired", "revoked"].map((status) => (
-              <button
-                key={status}
-                className={filter === status ? "is-active" : ""}
-                aria-pressed={filter === status}
-                onClick={() => setFilter(status)}
-              >
+
+      <div className={styles.filterBar}>
+        <div className={styles.tabs} aria-label="Filter links">
+          {["all", "active", "expired", "revoked"].map((status) => (
+            <button
+              key={status}
+              className={
+                styles.tab + (filter === status ? " " + styles.tabActive : "")
+              }
+              aria-pressed={filter === status}
+              onClick={() => setFilter(status)}
+            >
+              <span className={styles.tabNum}>
+                {loading ? "—" : counts[status]}
+              </span>
+              <span className={styles.tabLabel}>
+                {STATUS_DOT[status] && (
+                  <span
+                    className={"status-dot " + STATUS_DOT[status]}
+                    aria-hidden="true"
+                  />
+                )}
                 {status[0].toUpperCase() + status.slice(1)}
-                {status === "all" && <span>{links.length}</span>}
-              </button>
-            ))}
-          </div>
-          <div className="search-input">
-            <Icon name="search" size={17} />
-            <input
-              type="search"
-              placeholder="Find a shared file…"
-              aria-label="Search shared files"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </div>
+              </span>
+            </button>
+          ))}
         </div>
+
+        <div className={styles.searchWrap}>
+          <Icon name="search" size={15} />
+          <input
+            type="search"
+            placeholder="Search links"
+            aria-label="Search shared files"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </div>
+      </div>
+
+      <section aria-label="Share links ledger">
+        <div className={styles.ledgerHeader} aria-hidden="true">
+          <span>File</span>
+          <span>Status</span>
+          <span>Expires</span>
+          <span>Access mode</span>
+          <span className={styles.alignRight}>Views</span>
+          <span className={styles.alignRight}>Actions</span>
+        </div>
+
         {loading ? (
           <Loading />
         ) : filtered.length ? (
-          <div className="links-list">
+          <div className={styles.list}>
             {filtered.map((link) => {
               const status = statusOf(link);
               return (
-                <article className="share-link-row" key={link.token}>
-                  <span className="link-icon">
-                    <Icon name="link" />
-                  </span>
-                  <div className="share-link-main">
-                    <div className="share-link-title">
-                      <h3>{link.file?.originalName || "Deleted file"}</h3>
-                      <span className={"badge badge--" + status}>{status}</span>
-                    </div>
-                    <div className="share-link-meta">
-                      <span>
-                        <Icon name="clock" size={13} />
-                        Expires {formatDate(link.expiresAt)}
-                      </span>
-                      <span>
-                        <Icon
-                          name={link.isPasswordProtected ? "lock" : "eye"}
-                          size={13}
-                        />
-                        {link.isPasswordProtected
-                          ? "Password protected"
-                          : "No password"}
-                      </span>
-                      <span>
-                        {link.allowDownload
-                          ? "Downloads allowed"
-                          : "Preview only"}
-                      </span>
-                      <span>{link.accessCount} accesses</span>
-                    </div>
+                <article className={styles.row} key={link.token}>
+                  <div className={styles.fileCell}>
+                    <strong className={styles.fileName}>
+                      {link.file?.originalName || "Deleted file"}
+                    </strong>
+                    <span className={styles.protection}>
+                      <Icon
+                        name={link.isPasswordProtected ? "lock" : "link"}
+                        size={13}
+                      />
+                      {link.isPasswordProtected
+                        ? "Password protected"
+                        : "Link access"}
+                    </span>
                   </div>
-                  <div className="link-actions">
-                    {status === "active" && (
+
+                  <span className={styles.statusCell}>
+                    <span className={"badge badge--" + status}>
+                      <span
+                        className={"status-dot " + STATUS_DOT[status]}
+                        aria-hidden="true"
+                      />
+                      {status}
+                    </span>
+                  </span>
+
+                  <div className={styles.metaGroup}>
+                    <span className={styles.monoCell}>
+                      {formatDate(link.expiresAt)}
+                    </span>
+                    <span className={styles.accessCell}>
+                      {link.allowDownload
+                        ? "Download allowed"
+                        : "Preview only"}
+                    </span>
+                    <span className={styles.monoCell + " " + styles.alignRight}>
+                      {link.accessCount}
+                    </span>
+                  </div>
+
+                  <div className={styles.actionsCell}>
+                    {status === "active" ? (
                       <>
                         <button
                           className="icon-btn"
@@ -170,7 +213,7 @@ export default function Links() {
                           title="Copy link"
                           onClick={() => copy(link)}
                         >
-                          <Icon name="copy" size={17} />
+                          <Icon name="copy" size={16} />
                         </button>
                         <Link
                           className="icon-btn"
@@ -180,7 +223,7 @@ export default function Links() {
                           }
                           title="Open link"
                         >
-                          <Icon name="arrow" size={17} />
+                          <Icon name="arrow" size={16} />
                         </Link>
                         <button
                           className="btn btn--small btn--danger-ghost"
@@ -189,6 +232,8 @@ export default function Links() {
                           Revoke
                         </button>
                       </>
+                    ) : (
+                      <span className={styles.inactiveNote}>Inactive</span>
                     )}
                   </div>
                 </article>
@@ -198,27 +243,24 @@ export default function Links() {
         ) : (
           <Empty
             icon="link"
-            title={
-              links.length
-                ? "No matching links."
-                : "Share a little. Control a lot."
-            }
+            title={links.length ? "No matching links." : "No share links yet."}
             message={
               links.length
-                ? "Try another filter or search."
-                : "Create a link from My files. Set an expiry, add a password, and share when you’re ready."
+                ? "Try another filter or search term."
+                : "Create a link from My files with an expiry and optional password."
             }
             action={
               !links.length && (
-                <Link className="btn" to="/files">
+                <Link className="btn btn--secondary btn--small" to="/files">
                   Choose a file
-                  <Icon name="arrow" size={16} />
+                  <Icon name="arrow" size={14} />
                 </Link>
               )
             }
           />
         )}
       </section>
+
       {target && (
         <Modal
           title="Revoke this share link?"
@@ -227,7 +269,7 @@ export default function Links() {
           busy={busy}
         >
           <div className="dialog-notice">
-            <Icon name="lock" />
+            <Icon name="lock" size={16} />
             <p>
               The link will stop working immediately. Existing downloaded copies
               cannot be recalled. You can create a new link later.
@@ -235,7 +277,7 @@ export default function Links() {
           </div>
           <div className="dialog-actions">
             <button
-              className="btn"
+              className="btn btn--secondary"
               onClick={() => setTarget(null)}
               disabled={busy}
             >
