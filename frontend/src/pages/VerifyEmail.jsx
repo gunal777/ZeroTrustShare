@@ -32,7 +32,7 @@ export default function VerifyEmail() {
   const [cooldown, setCooldown] = useState(RESEND_COOLDOWN_SECONDS);
 
   useEffect(() => {
-    document.title = "Verify email · ZeroTrust";
+    document.title = "Verify email · ZeroTrustShare";
   }, []);
 
   useEffect(() => {
@@ -296,7 +296,7 @@ export default function VerifyEmail() {
         </div>
 
         <div className={styles.panelFooter}>
-          <span>ZeroTrust Vault</span>
+          <span>ZeroTrustShare</span>
           <span>Email verification</span>
         </div>
       </section>

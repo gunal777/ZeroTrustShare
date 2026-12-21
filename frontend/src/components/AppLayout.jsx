@@ -18,13 +18,11 @@ import styles from "./AppLayout.module.css";
 
 export function Brand() {
   return (
-    <Link to="/" className="brand" aria-label="ZeroTrust home">
+    <Link to="/" className="brand" aria-label="ZeroTrustShare home">
       <span className="brand-mark">
         <Icon name="shield" size={15} strokeWidth={1.6} />
       </span>
-      <span className="brand-text">
-        ZeroTrust <span className="brand-sub">Vault</span>
-      </span>
+      <span className="brand-text">ZeroTrustShare</span>
     </Link>
   );
 }
@@ -53,7 +51,7 @@ function Shell() {
   ).length;
 
   useEffect(() => {
-    document.title = title + " · ZeroTrust";
+    document.title = title + " · ZeroTrustShare";
     mainRef.current?.focus({ preventScroll: true });
     window.scrollTo({ top: 0 });
   }, [location.pathname, title]);
@@ -199,7 +197,7 @@ function Shell() {
 
         <footer className={styles.footer}>
           <span>
-            ZeroTrust Vault <span className={styles.footerDot}>·</span>{" "}
+            ZeroTrustShare <span className={styles.footerDot}>·</span>{" "}
             Encrypted at rest, revocable anytime
           </span>
           <form className={styles.openLinkForm} onSubmit={openLink}>

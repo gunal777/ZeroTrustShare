@@ -31,7 +31,7 @@ function SharedFile({ token }) {
 
   useEffect(() => {
     let live = true;
-    document.title = "Secure file access · ZeroTrust";
+    document.title = "Secure file access · ZeroTrustShare";
     getShareInfo(token)
       .then((result) => {
         if (live) {
@@ -325,7 +325,7 @@ function SharedFile({ token }) {
 
       <footer className={styles.footer}>
         <Icon name="lock" size={14} />
-        <span>Shared securely via ZeroTrust Vault</span>
+        <span>Shared securely via ZeroTrustShare</span>
       </footer>
     </div>
   );

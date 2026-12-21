@@ -25,7 +25,8 @@ export default function Auth({ signup = false }) {
     : "/dashboard";
 
   useEffect(() => {
-    document.title = (signup ? "Create account" : "Sign in") + " · ZeroTrust";
+    document.title =
+      (signup ? "Create account" : "Sign in") + " · ZeroTrustShare";
   }, [signup]);
 
   async function submit(event) {
@@ -142,7 +143,9 @@ export default function Auth({ signup = false }) {
           </div>
           <div className={styles.switchText}>
             <span>
-              {signup ? "Already have an account?" : "New to ZeroTrust?"}
+              {signup
+                ? "Already have an account?"
+                : "New to ZeroTrustShare?"}
             </span>
             <Link
               className={"btn btn--secondary " + styles.switchBtn}
@@ -255,7 +258,7 @@ export default function Auth({ signup = false }) {
         </div>
 
         <div className={styles.panelFooter}>
-          <span>ZeroTrust Vault</span>
+          <span>ZeroTrustShare</span>
           <span>AES-256-GCM</span>
         </div>
       </section>
