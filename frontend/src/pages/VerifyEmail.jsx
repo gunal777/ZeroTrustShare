@@ -183,7 +183,7 @@ export default function VerifyEmail() {
           <div className={styles.switchText}>
             <button
               type="button"
-              className="btn btn--ghost"
+              className="btn btn--secondary btn--small"
               onClick={() =>
                 navigate("/signup", {
                   state: { email, name: location.state?.name || "" },
@@ -192,12 +192,9 @@ export default function VerifyEmail() {
             >
               Edit email
             </button>
-            <span className={styles.switchDivider} aria-hidden="true">
-              |
-            </span>
             <button
               type="button"
-              className="btn btn--ghost"
+              className="btn btn--ghost btn--small"
               onClick={() => navigate("/login")}
             >
               Back to sign in

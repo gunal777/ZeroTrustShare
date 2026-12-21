@@ -30,7 +30,7 @@ export function ErrorState({ message, onRetry }) {
     <div className="error-banner" role="alert">
       <Icon name="alert" size={16} />
       <span>{message}</span>
-      <button className="btn btn--small" onClick={onRetry}>
+      <button className="btn btn--secondary btn--small" onClick={onRetry}>
         Try again
       </button>
     </div>

@@ -138,6 +138,7 @@ function Shell() {
             onClick={handleLogout}
             disabled={leaving}
             aria-label="Sign out"
+            title="Sign out"
           >
             <span className={styles.avatar}>
               {(user.name || user.email)[0].toUpperCase()}
@@ -158,6 +159,7 @@ function Shell() {
               className={"icon-btn " + styles.mobileToggle}
               onClick={() => setMobileOpen(!mobileOpen)}
               aria-label="Toggle navigation"
+              title="Toggle navigation"
               aria-expanded={mobileOpen}
             >
               <Icon name="menu" size={18} />
@@ -207,7 +209,7 @@ function Shell() {
               aria-label="Open a share link"
               placeholder="Paste share link or token"
             />
-            <button type="submit" aria-label="Open share link">
+            <button type="submit" aria-label="Open share link" title="Open share link">
               <Icon name="arrow" size={15} />
             </button>
           </form>

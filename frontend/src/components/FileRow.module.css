@@ -90,11 +90,11 @@
 }
 
 .row:hover .actions :global(.icon-btn:hover:not(:disabled)) {
-  color: var(--ink);
+  color: #080808;
 }
 
 .row:hover .actions :global(.icon-btn--danger:hover:not(:disabled)) {
-  color: var(--danger);
+  color: #ff8084;
 }
 
 @media (max-width: 960px) {

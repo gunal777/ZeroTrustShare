@@ -288,7 +288,14 @@ export default function Links() {
               onClick={revoke}
               disabled={busy}
             >
-              {busy ? "Revoking…" : "Revoke access"}
+              {busy ? (
+                <>
+                  <span className="spinner spinner--small" />
+                  Revoking…
+                </>
+              ) : (
+                "Revoke access"
+              )}
             </button>
           </div>
         </Modal>

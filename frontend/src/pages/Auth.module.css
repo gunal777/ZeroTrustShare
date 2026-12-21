@@ -170,7 +170,8 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-3);
-  min-height: 40px;
+  min-height: 44px;
+  padding: var(--space-2) 0;
 }
 
 .mobileBrand {
@@ -180,10 +181,21 @@
 .switchText {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   font-size: var(--text-sm);
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   flex-wrap: wrap;
+}
+
+.switchBtn {
+  min-height: 34px;
+  padding: 0 14px;
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.switchBtn:hover:not(:disabled) svg {
+  transform: translateX(2px);
 }
 
 .switchDivider {
@@ -247,6 +259,10 @@
 .passwordToggle:hover {
   background: var(--surface-hover);
   color: var(--ink);
+}
+
+.passwordToggle:active {
+  transform: scale(0.92);
 }
 
 .otpInput {
@@ -340,9 +356,11 @@
   .panelTop {
     flex-direction: column;
     align-items: flex-start;
+    gap: var(--space-4);
   }
 
   .switchText {
-    justify-content: flex-start;
+    width: 100%;
+    justify-content: space-between;
   }
 }

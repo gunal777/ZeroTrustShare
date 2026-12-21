@@ -110,7 +110,14 @@ export default function VaultDialogs() {
               onClick={remove}
               disabled={deleting}
             >
-              {deleting ? "Deleting…" : "Delete file"}
+              {deleting ? (
+                <>
+                  <span className="spinner spinner--small" />
+                  Deleting…
+                </>
+              ) : (
+                "Delete file"
+              )}
             </button>
           </div>
         </Modal>

@@ -168,8 +168,17 @@ export default function ShareModal({ file, onClose }) {
           )}
 
           <button className="btn btn--primary btn--full btn--large" disabled={busy}>
-            {busy ? "Creating link…" : "Create share link"}
-            <Icon name="link" size={15} />
+            {busy ? (
+              <>
+                <span className="spinner spinner--small" />
+                Creating link…
+              </>
+            ) : (
+              <>
+                Create share link
+                <Icon name="link" size={15} />
+              </>
+            )}
           </button>
         </form>
       ) : (

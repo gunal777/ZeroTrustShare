@@ -47,6 +47,7 @@ export default function Modal({ title, description, onClose, busy, children }) {
         <button
           className="icon-btn"
           aria-label="Close dialog"
+          title="Close"
           onClick={onClose}
           disabled={busy}
         >

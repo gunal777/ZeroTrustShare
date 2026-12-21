@@ -145,7 +145,7 @@ export default function Auth({ signup = false }) {
               {signup ? "Already have an account?" : "New to ZeroTrust?"}
             </span>
             <Link
-              className="text-link"
+              className={"btn btn--secondary " + styles.switchBtn}
               to={signup ? "/login" : "/signup"}
               state={location.state}
             >
@@ -215,6 +215,7 @@ export default function Auth({ signup = false }) {
                   className={styles.passwordToggle}
                   onClick={() => setVisible(!visible)}
                   aria-label={visible ? "Hide password" : "Show password"}
+                  title={visible ? "Hide password" : "Show password"}
                   aria-pressed={visible}
                 >
                   <Icon name="eye" size={16} />

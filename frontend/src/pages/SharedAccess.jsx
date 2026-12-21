@@ -305,6 +305,7 @@ function SharedFile({ token }) {
                 className="icon-btn"
                 onClick={() => setPreview(null)}
                 aria-label="Close preview"
+                title="Close preview"
               >
                 <Icon name="close" size={16} />
               </button>

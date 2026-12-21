@@ -58,6 +58,7 @@ export function ToastProvider({ children }) {
               className="toast__close"
               onClick={() => dismiss(toast.id)}
               aria-label="Dismiss"
+              title="Dismiss"
             >
               ×
             </button>

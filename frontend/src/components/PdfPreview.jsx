@@ -136,6 +136,7 @@ export default function PdfPreview({ blob }) {
                 disabled={page <= 1}
                 onClick={() => setPage((value) => value - 1)}
                 aria-label="Previous PDF page"
+                title="Previous page"
               >
                 <Icon name="chevron" size={16} className="rotate-180" />
               </button>
@@ -147,6 +148,7 @@ export default function PdfPreview({ blob }) {
                 disabled={page >= pdf.numPages}
                 onClick={() => setPage((value) => value + 1)}
                 aria-label="Next PDF page"
+                title="Next page"
               >
                 <Icon name="chevron" size={16} />
               </button>

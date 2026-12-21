@@ -311,13 +311,21 @@
   display: grid;
   place-items: center;
   transition:
-    background-color var(--duration-fast) var(--ease),
-    color var(--duration-fast) var(--ease);
+    background-color var(--duration-invert) var(--ease-invert),
+    color var(--duration-invert) var(--ease-invert),
+    transform var(--duration-invert) var(--ease-invert);
 }
 
 .openLinkForm button:hover {
-  background: var(--surface-hover);
-  color: var(--ink);
+  background: #eeeeee;
+  color: #080808;
+}
+
+.openLinkForm button:active {
+  background: #dcdcdc;
+  color: #080808;
+  transform: scale(0.95);
+  transition-duration: 120ms;
 }
 
 button.mobileToggle,
